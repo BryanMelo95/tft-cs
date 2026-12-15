@@ -68,7 +68,8 @@ main.wrap{padding-top:18px}
 .tinfo .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tinfo .tg{font:700 13px Barlow,sans-serif;border-radius:5px;padding:2px 8px;color:#111;background:#d9dde3}
 .tinfo p{margin:0;color:#c9ced6;white-space:pre-line}
-.tinfo .legend{display:grid;gap:6px;color:#9aa4b1;font-size:14px}
+.tinfo .legend{display:grid;gap:6px;color:#d9dde3;font-size:15px}
+.tinfo .legend b{font:700 16px "Barlow Condensed",sans-serif;color:#9aa4b1;text-transform:uppercase;letter-spacing:.05em}
 .tinfo .legend span{display:flex;align-items:center;gap:8px}
 .tinfo .legend i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .tinfo .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
@@ -153,9 +154,11 @@ const drawTactic = async (cv, t, big = false) => {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
       ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
     } else if (it.kind === 'molly') {
-      ctx.fillStyle = 'rgba(255,90,20,.45)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#ff5a14'; ctx.stroke();
-      ctx.fillStyle = '#ffb000'; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill();
+      // mesmo desenho da smoke, em laranja
+      const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+      g.addColorStop(0, 'rgba(255,140,60,.92)'); g.addColorStop(1, 'rgba(255,90,20,.72)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd2b3'; ctx.stroke();
     } else if (it.kind === 'flash') {
       ctx.beginPath();
       for (let i = 0; i < 16; i++) { const a = (Math.PI / 8) * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -185,6 +188,17 @@ const drawTactic = async (cv, t, big = false) => {
 
 /* ---------- Telas ---------- */
 const SIDES = [['ct', 'CT', 'assets/sides/ct.svg'], ['tr', 'TR', 'assets/sides/tr.svg']];
+// O que a tática usa: utilitárias por tipo e setas de movimento.
+const UTIL = [['smoke', 'smoke', 'smokes', '#d5d9de'], ['molly', 'molotov', 'molotovs', '#ff6a1f'], ['flash', 'flash', 'flashes', '#ffe14d'], ['he', 'HE', 'HEs', '#2f8f52']];
+const uses = t => {
+  let b = {}; try { b = JSON.parse(t.board || '{}'); } catch {}
+  const items = b.items || [];
+  const out = UTIL.map(([k, s, p, color]) => { const n = items.filter(i => i.type === 'util' && i.kind === k).length; return n ? { n, label: n === 1 ? s : p, color } : null; }).filter(Boolean);
+  const arrows = items.filter(i => i.type === 'arrow').length;
+  if (arrows) out.push({ n: arrows, label: arrows === 1 ? 'seta' : 'setas', color: '#ffffff' });
+  return out;
+};
+const usesText = t => uses(t).map(u => `${u.n} ${u.label}`).join(' · ');
 const sideHead = (sd, count) => { const [, l, logo] = SIDES.find(s => s[0] === sd); return `<div class="sidehead"><img src="${logo}" alt=""><h3>${l}</h3>${count != null ? `<small>${count} tática${count === 1 ? '' : 's'}</small>` : ''}</div>`; };
 
 const renderVeto = () => {
@@ -207,7 +221,7 @@ const renderMap = id => {
       const g = list.filter(t => (t.kind || 'armada') === k);
       return g.length ? `<div class="kgroup"><h4>${l}</h4><div class="tgrid">${g.map(t => `<button class="tcard" type="button" data-tac="${esc(t.id)}">
         <canvas data-thumb="${esc(t.id)}" aria-hidden="true"></canvas>
-        <span class="body"><b>${esc(t.name)}</b>${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</span></button>`).join('')}</div></div>` : '';
+        <span class="body"><b>${esc(t.name)}</b>${usesText(t) ? `<small>${esc(usesText(t))}</small>` : ''}${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</span></button>`).join('')}</div></div>` : '';
     }).join('');
     return `<section class="sidecol ${sd}">${sideHead(sd, list.length)}${groups || `<p class="none">Nenhuma tática de ${sd === 'tr' ? 'TR' : 'CT'}. <a href="tatico#${esc(id)}-${sd}">Desenhar</a></p>`}</section>`;
   };
@@ -231,10 +245,7 @@ const openTactic = async t => {
       <h2 id="ttitle">${esc(t.name)}</h2>
       <div class="tags"><span class="tg">${esc(mapName(t.map))}</span><span class="tg">${esc(KIND[t.kind] || 'Armada')}</span></div>
       ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
-      <div class="legend">
-        <span><i style="background:#c9cdd3"></i>Smoke</span><span><i style="background:#ffe14d"></i>Flash</span>
-        <span><i style="background:#ff5a14"></i>Molotov</span><span><i style="background:#2f8f52"></i>HE</span>
-      </div>
+      ${uses(t).length ? `<div class="legend"><b>Na tática</b>${uses(t).map(u => `<span><i style="background:${u.color}"></i>${u.n} ${esc(u.label)}</span>`).join('')}</div>` : ''}
       <div class="acts">
         <a href="tatico?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${sd}">Editar no mapa tático</a>
         <button type="button" id="tclose">Fechar</button>
