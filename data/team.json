@@ -3,14 +3,14 @@
  "tagline": "Tá Faltando Treino",
  "players": [
   {"id": "don", "name": "DON-", "role": "AWP · suporte rotação", "color": "#f2c623", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/DON-", "gamersclub": "", "steam": ""}},
+   "links": {"faceit": "https://www.faceit.com/pt/players/D0N-", "gamersclub": "", "steam": "https://steamcommunity.com/id/eohbraaia/"}},
   {"id": "paradise", "name": "Paradiseg00d", "role": "Star player", "color": "#3fbf6a", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/Paradiseg00d", "gamersclub": "", "steam": ""}},
+   "links": {"faceit": "https://www.faceit.com/pt/players/Paradiseg00d", "gamersclub": "", "steam": "https://steamcommunity.com/id/paradisefelipe/"}},
   {"id": "ferked", "name": "Kant", "aka": "FerKED", "role": "Star player", "color": "#a374f0", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/FerKED", "gamersclub": "", "steam": ""}},
+   "links": {"faceit": "https://www.faceit.com/pt/players/FerKED/cs2", "gamersclub": "", "steam": "https://steamcommunity.com/profiles/76561199241075742"}},
   {"id": "zoio", "name": "sbn-zoio", "role": "Entry", "color": "#f08a3c", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/sbn-zoio", "gamersclub": "", "steam": ""}},
+   "links": {"faceit": "https://www.faceit.com/pt/players/sbn-zoio", "gamersclub": "", "steam": "https://steamcommunity.com/id/zo1oo/"}},
   {"id": "elvis", "name": "ElvisAplica", "role": "Suporte", "color": "#4aa3f0", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/ElvisAplica", "gamersclub": "", "steam": ""}}
+   "links": {"faceit": "https://www.faceit.com/pt/players/ElvisAplica/cs2", "gamersclub": "", "steam": "https://steamcommunity.com/profiles/76561198128552500"}}
  ]
 }
