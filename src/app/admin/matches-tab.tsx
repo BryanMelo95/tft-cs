@@ -273,7 +273,15 @@ function MatchForm({ t, m }: { t: Tournament; m: Match | null }) {
               >
                 <div className={FIELD}>
                   <span>Mapa {i + 1}</span>
-                  <Select label={`Mapa ${i + 1}`} value={r.map} options={mapOptions} onChange={(v) => setRow(i, "map", v)} />
+                  <Select
+                    label={`Mapa ${i + 1}`}
+                    value={r.map}
+                    options={
+                      // Mapa salvo que saiu da lista: aparece com o próprio id, para a tela mostrar o que está no banco.
+                      r.map && !mapOptions.some((o) => o.value === r.map) ? [...mapOptions, { value: r.map, label: r.map }] : mapOptions
+                    }
+                    onChange={(v) => setRow(i, "map", v)}
+                  />
                 </div>
                 <label className={FIELD}>
                   TFT
