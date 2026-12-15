@@ -15,7 +15,9 @@ main.wrap{padding-top:20px}
 .tools label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mute);min-width:200px}
 .tools label[hidden]{display:none}
 .tools label.grow{flex:1 1 320px}
-.listbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.listbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:16px}
+.listbar:has(.tools[hidden]){display:none}
+.empty .impbtn{margin:16px auto 0;display:inline-flex;align-items:center}
 .listbar .tools{flex:1 1 600px}
 .impbtn{margin-inline-start:auto;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--brand);color:#111;font-weight:700}
 .impbtn[hidden]{display:none}
@@ -310,7 +312,7 @@ const setupFilters = () => {
 const renderList = () => {
   const el = $('matches');
   if (!index.length) {
-    el.innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhuma demo importada ainda.</div>';
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><p style="margin:0">Nenhuma demo importada ainda.</p><button class="impbtn" type="button" data-imp>Importar demo</button></div>';
     return;
   }
   const q = norm($('q').value.trim()), fm = $('fmap').value, ft = $('ftour').value;
@@ -319,7 +321,7 @@ const renderList = () => {
   if (!list.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhuma partida encontrada com essa busca.</div>'; return; }
   el.innerHTML = list.map(m => {
     const [a, b] = m.score.split('-');
-    return `<button class="match" type="button" data-id="${esc(m.id)}" style="--img:url('assets/radars/${esc(m.map)}.webp')">
+    return `<button class="match" type="button" data-id="${esc(m.id)}" style="--img:url('assets/maps/${esc(m.map)}.webp')">
       <span class="map">${esc(MAPNAME[m.map] || m.map)}</span>
       <span class="sc">${esc(m.team || 'TFT')} ${esc(a)} × ${esc(b)} ${esc(m.opponent)}</span>
       ${m.tournament ? `<span class="tour">${esc(m.tournament)}</span>` : ''}
@@ -671,6 +673,7 @@ const impFail = text => { $('impErr').textContent = text; $('impErr').hidden = f
 const openImp = () => { $('imp').hidden = false; $('impErr').hidden = true; $('impProg').hidden = true; $('impFile').focus(); };
 const closeImp = () => { if (!importing) { $('imp').hidden = true; $('impBtn').focus(); } };
 $('impBtn').onclick = openImp;
+$('matches').addEventListener('click', e => { if (e.target.closest('[data-imp]')) openImp(); });
 $('impCancel').onclick = closeImp;
 $('imp').addEventListener('click', e => { if (e.target.id === 'imp') closeImp(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('imp').hidden) closeImp(); });
