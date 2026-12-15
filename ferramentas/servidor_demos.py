@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             mid = pronto.split("·")[0].replace("Pronto:", "").strip() if pronto else ""
 
             run(["git", "add", "data/demos", "ferramentas/steamids.json"])
-            run(["git", "commit", "-m", f"Demo: {q.get('adversario') or nome}", "--", "data/demos", "ferramentas/steamids.json"])
+            run(["git", "commit", "-m", f"Demo: {mid or nome}", "--", "data/demos", "ferramentas/steamids.json"])
             code, glog = run(["git", "push"])
             print(glog or "Publicado.", flush=True)
             if code != 0:

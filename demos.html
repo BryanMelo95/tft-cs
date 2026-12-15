@@ -192,17 +192,6 @@ main.wrap{padding-top:20px}
     <form class="impbox" id="impForm">
       <h2 id="impTitle">Importar demo</h2>
       <label>Arquivo (.dem ou .dem.gz)<input type="file" id="impFile" accept=".dem,.gz" required></label>
-      <div class="row">
-        <label>Adversário<input id="impAdv" required maxlength="60" autocomplete="off"></label>
-        <label>Data do jogo<input id="impDate" type="date"></label>
-      </div>
-      <label>Campeonato<input id="impCamp" list="impCamps" maxlength="80" autocomplete="off"><datalist id="impCamps"></datalist></label>
-      <details><summary>Demo de outro time</summary>
-        <div class="row">
-          <label>Time acompanhado<input id="impTeam" maxlength="40" autocomplete="off"></label>
-          <label>Começou de<select id="impSide"><option value="CT">CT</option><option value="TR">TR</option></select></label>
-        </div>
-      </details>
       <div class="prog" id="impProg" hidden><div class="bar"><i id="impBar"></i></div><span id="impMsg" aria-live="polite"></span></div>
       <p class="err" id="impErr" hidden></p>
       <div class="acts2">
@@ -677,8 +666,6 @@ $('matches').addEventListener('click', e => { if (e.target.closest('[data-imp]')
 $('impCancel').onclick = closeImp;
 $('imp').addEventListener('click', e => { if (e.target.id === 'imp') closeImp(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('imp').hidden) closeImp(); });
-TFT.enhanceSelects($('imp'));
-load('tournaments').then(ts => { $('impCamps').innerHTML = ts.map(t => `<option value="${esc(t.name)}">`).join(''); }).catch(() => {});
 
 $('impForm').onsubmit = async e => {
   e.preventDefault();
@@ -694,8 +681,9 @@ $('impForm').onsubmit = async e => {
     impFail('O importador não está ligado neste computador. Abra "Abrir importador de demos.bat" na pasta do projeto e tente de novo.');
     return;
   }
-  const params = new URLSearchParams({ nome: file.name, adversario: $('impAdv').value.trim(), data: $('impDate').value, campeonato: $('impCamp').value.trim() });
-  if ($('impTeam').value.trim()) { params.set('time', $('impTeam').value.trim()); params.set('lado', $('impSide').value); }
+  // Só o arquivo: times, adversário e campeonato o importador descobre sozinho.
+  // A data vai junto porque, no importador, o arquivo recebido ganha a data do envio.
+  const params = new URLSearchParams({ nome: file.name, data: new Date(file.lastModified).toLocaleDateString('sv') });
   const xhr = new XMLHttpRequest();
   xhr.open('POST', `${HELPER}/importar?${params}`);
   xhr.upload.onprogress = ev => { if (ev.lengthComputable) impMsg(`Enviando a demo… ${Math.round(ev.loaded / ev.total * 100)}%`, Math.round(ev.loaded / ev.total * 100)); };

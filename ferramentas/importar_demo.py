@@ -2,7 +2,7 @@
 
 Uso (com o Python do cs2coach, que já tem o demoparser2 instalado):
   D:/Desenvolvimento/cs2coach/.venv/Scripts/python ferramentas/importar_demo.py <demo.dem>
-      [--adversario "Artigo 288"] [--data 2026-12-15] [--campeonato gold-cup-s9] [--lado-inicial CT|TR]
+      [--adversario X] [--data AAAA-MM-DD] [--campeonato X] [--time X] [--lado-inicial CT|TR]  (todos opcionais)
 
 Gera data/demos/<id>/rNN.json (um arquivo por round) e atualiza data/demos/index.json.
 Posições a cada 0,5 s, convertidas para o radar oficial (0..1000), como no cs2coach.
@@ -156,14 +156,26 @@ if ours_present:
         counts[first[s]] += 1
     our_team_r1 = max(counts, key=counts.get)
     log("Jogadores do TFT na demo:", ", ".join(roster[s]["name"] for s in ours_present))
-elif a.lado_inicial:
-    our_team_r1 = 3 if a.lado_inicial == "CT" else 2
-    log(f"Nenhum jogador do elenco na demo; usando o time que começou {a.lado_inicial}.")
 else:
-    sys.exit("Nenhum jogador do elenco está na demo. Use --lado-inicial CT ou TR para dizer qual time é o nosso.")
+    # Demo de outro time: acompanha o lado pedido ou, sem pedido, o time que começou de CT.
+    our_team_r1 = 2 if a.lado_inicial == "TR" else 3
+    log(f"Nenhum jogador do elenco na demo; acompanhando o time que começou {'TR' if our_team_r1 == 2 else 'CT'}.")
 
 # o "nosso" time segue os mesmos jogadores; a cada round vê de que lado eles estão
 our_sids = {s for s, t in first.items() if t == our_team_r1}
+
+# Nome dos times gravado na demo (clan name), por número do time no 1º round.
+clan = {}
+try:
+    tn = p.parse_ticks(["team_clan_name", "team_num"], ticks=[rounds[0]["start"] + 1])
+    for _, r in tn.iterrows():
+        name = str(r.get("team_clan_name") or "").strip()
+        if name and name.lower() not in ("nan", "none"):
+            clan.setdefault(int(r.team_num), name)
+except Exception as e:  # noqa: BLE001
+    log("Sem nome de time na demo:", e)
+other_team_r1 = 2 if our_team_r1 == 3 else 3
+other_sids = [s for s, t in first.items() if t == other_team_r1]
 
 
 def our_num(rn):
@@ -245,10 +257,43 @@ for row in pos.itertuples():
     if rn is not None:
         track[rn][str(row.steamid)].append([t_in(int(row.tick), rn), *to_radar(row.X, row.Y)])
 
-# ---------------------------------------------------------------- arquivos
+# ---------------------------------------------------------------- data, campeonato, adversário e nome do time
+# Tudo é descoberto sozinho; os parâmetros só servem para corrigir quando precisar.
+def fs_value(v):
+    if "stringValue" in v: return v["stringValue"]
+    if "integerValue" in v: return int(v["integerValue"])
+    if "doubleValue" in v: return v["doubleValue"]
+    if "booleanValue" in v: return v["booleanValue"]
+    if "arrayValue" in v: return [fs_value(x) for x in v["arrayValue"].get("values", [])]
+    if "mapValue" in v: return {k: fs_value(x) for k, x in v["mapValue"].get("fields", {}).items()}
+    return None
+
+
+def site_tournaments():
+    url = FIRESTORE.replace("/players?", "/tournaments?")
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            return [{k: fs_value(x) for k, x in d.get("fields", {}).items()} for d in json.load(r).get("documents", [])]
+    except Exception as e:  # noqa: BLE001
+        log("Não consegui ler os campeonatos do site:", e)
+        return []
+
+
 date = a.data or datetime.date.fromtimestamp(os.path.getmtime(a.demo)).isoformat()
-opp = a.adversario or "Adversário"
-mid = f"{date}-{map_id}-{(slug(a.time) + '-x-') if a.time else ''}{slug(opp) or 'adversario'}"
+tour = next((t for t in site_tournaments() if t.get("date") and t["date"] <= date <= (t.get("end") or t["date"])), None)
+scheduled = None
+if tour and ours_present:
+    same_day = [m for m in tour.get("matches", []) if m.get("date") == date]
+    scheduled = next((m for m in same_day if not m.get("maps")), None) or (same_day[0] if same_day else None)
+campeonato = a.campeonato or ((tour or {}).get("name", "") if ours_present else "")
+first_enemy = names.get(other_sids[0], "") if other_sids else ""
+opp = (a.adversario or (scheduled or {}).get("opponent") or clan.get(other_team_r1)
+       or (f"Time de {first_enemy}" if first_enemy else "Adversário"))
+team_name = a.time or ("TFT" if ours_present else clan.get(our_team_r1) or "Time acompanhado")
+log(f"Data {date} · {team_name} × {opp}" + (f" · {campeonato}" if campeonato else ""))
+
+# ---------------------------------------------------------------- arquivos
+mid = f"{date}-{map_id}-{'' if ours_present else slug(team_name) + '-x-'}{slug(opp) or 'adversario'}"
 folder = os.path.join(OUT, mid)
 os.makedirs(folder, exist_ok=True)
 
@@ -334,7 +379,7 @@ for s, st in stats.items():
     players_out.append(st)
 players_out.sort(key=lambda x: (not x["us"], -x["k"], x["d"]))
 
-json.dump({"id": mid, "map": map_id, "date": date, "team": a.time or ("TFT" if ours_present else "Time acompanhado"),
+json.dump({"id": mid, "map": map_id, "date": date, "team": team_name,
            "opponent": opp, "score": f"{us_score}-{them_score}", "rounds": summary, "players": players_out,
            "hasBlind": "player_blind" in events},
           open(os.path.join(folder, "match.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -342,8 +387,7 @@ json.dump({"id": mid, "map": map_id, "date": date, "team": a.time or ("TFT" if o
 index_path = os.path.join(OUT, "index.json")
 index = json.load(open(index_path, encoding="utf-8")) if os.path.exists(index_path) else []
 index = [x for x in index if x["id"] != mid]
-team_name = a.time or ("TFT" if ours_present else "Time acompanhado")
-index.append({"id": mid, "map": map_id, "date": date, "team": team_name, "opponent": opp, "tournament": a.campeonato,
+index.append({"id": mid, "map": map_id, "date": date, "team": team_name, "opponent": opp, "tournament": campeonato,
               "score": f"{us_score}-{them_score}", "won": us_score > them_score,
               "startSide": summary[0]["side"], "rounds": summary, "file": os.path.basename(a.demo)})
 index.sort(key=lambda x: x["date"], reverse=True)

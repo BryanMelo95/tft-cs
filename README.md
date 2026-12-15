@@ -8,9 +8,10 @@ Elenco e campeonatos ficam no banco (Firebase). Os arquivos da pasta `data/` fic
 
 ## Importar uma demo
 
-Arraste o arquivo `.dem` em cima de **`Importar demo.bat`**, na pasta do projeto. Ele pergunta o adversário e a data, lê a demo, gera o replay 2D de cada round e publica. Em cerca de um minuto a partida aparece em **Demos** no site.
+Em **Demos**, clique em **Importar demo** e escolha o arquivo `.dem` (ou `.dem.gz`). Antes, deixe aberto o **`Abrir importador de demos.bat`** (na pasta do projeto). Também dá para arrastar o `.dem` em cima de **`Importar demo.bat`**.
 
-O TFT é reconhecido sozinho pelos perfis da Steam do elenco. Para importar a demo de outro time, informe o nome do time acompanhado e se ele começou de CT ou TR.
+Não precisa preencher nada: o TFT é reconhecido pelos perfis da Steam do elenco, a data vem do arquivo, o campeonato é o cadastrado naquela data e o adversário vem do jogo cadastrado nesse dia (ou do nome do time gravado na demo). Em cerca de um minuto a partida aparece em **Demos** no site.
+
 
 Precisa do Python do projeto cs2coach (`D:\Desenvolvimento\cs2coach\.venv`), que já tem o leitor de demos instalado.
 
