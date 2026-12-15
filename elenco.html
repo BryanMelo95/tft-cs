@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <style>
 .player{display:flex;gap:14px;align-items:flex-start;border-top:5px solid var(--c)}
-.player .dot{width:48px;height:48px;font-size:22px}
+.player .dot{width:64px;height:64px;font-size:26px}
 .player h3{margin:0}
 .player p{margin:2px 0 0}
 </style>
@@ -28,7 +28,7 @@
 const { esc, safeUrl, load, dot, header, fail } = TFT;
 header();
 
-const PLATFORMS = [['faceit', 'FACEIT'], ['gamersclub', 'Gamers Club'], ['steam', 'Steam']];
+const PLATFORMS = [['faceit', 'FACEIT'], ['steam', 'Steam']];
 const STATUS_LABEL = { titular: 'Titular', reserva: 'Reserva', coach: 'Coach' };
 
 const links = p => PLATFORMS.map(([key, label]) => {
@@ -39,10 +39,10 @@ const links = p => PLATFORMS.map(([key, label]) => {
 const el = document.getElementById('players');
 load('team').then(team => {
   el.innerHTML = team.players.map(p => `<article class="card player" style="--c:${esc(p.color)}">
-    ${dot(p)}
+    ${dot(p, true)}
     <div>
       <h3>${esc(p.name)}</h3>
-      <p class="mute">${esc(p.role)} · ${esc(STATUS_LABEL[p.status] || p.status)}${p.aka ? ` · FACEIT: ${esc(p.aka)}` : ''}</p>
+      <p class="mute">${[p.role, STATUS_LABEL[p.status] || p.status].filter((v, i, a) => v && a.indexOf(v) === i).map(esc).join(' · ')}${p.aka ? ` · FACEIT: ${esc(p.aka)}` : ''}</p>
       <div class="links">${links(p)}</div>
     </div>
   </article>`).join('');

@@ -36,14 +36,18 @@ Em `data/tournaments.json`, adicione um bloco na lista:
 Dentro de `matches` do campeonato:
 
 ```json
-{ "date": "2026-12-15", "opponent": "Nome do adversário", "map": "anubis", "us": 13, "them": 9, "link": "https://link-da-partida" }
+{ "date": "2026-12-15", "time": "20:00", "opponent": "Nome do adversário", "map": "anubis", "us": 13, "them": 9, "link": "https://link-da-partida", "notes": "O que rolou no jogo" }
 ```
 
-`map` usa o id do mapa: `anubis`, `cache`, `dust2`, `inferno`, `ancient`, `nuke`, `mirage`. Vitória, derrota e a campanha são calculadas pelo placar.
+`map` usa o id do mapa: `anubis`, `cache`, `dust2`, `inferno`, `ancient`, `nuke`, `mirage`. Vitória, derrota e a campanha são calculadas pelo placar. Jogo ainda não jogado fica com `"us": null, "them": null` e aparece como "a jogar"; a página inicial mostra o próximo. `notes` é opcional e aparece embaixo do adversário.
+
+O campeonato pode ter `"end"` (data final) e `"organizer"` (organização).
 
 ## Links de perfil
 
-Em `data/team.json`, em `links` de cada player, preencha `faceit`, `gamersclub` e `steam` com o endereço completo (começando com `https://`). Campo vazio aparece como "a preencher".
+Em `data/team.json`, em `links` de cada player, preencha `faceit` e `steam` com o endereço completo (começando com `https://`). Campo vazio aparece como "a preencher".
+
+A foto de cada um fica em `assets/avatars/<id>.jpg` (tirada do perfil da Steam) e é indicada em `"avatar"`. Sem foto, aparece a inicial na cor do player.
 
 ## Posições
 

@@ -36,7 +36,10 @@ const TFT = (() => {
     return s ? `<span class="st" style="--k:${s.k}">${esc(s.label)}</span>` : '';
   };
 
-  const dot = p => `<span class="dot" style="--c:${esc(p.color)}" aria-hidden="true">${esc(p.name[0].toUpperCase())}</span>`;
+  // photo = true mostra a foto do perfil (se houver) com a borda na cor do player; no radar fica a inicial.
+  const dot = (p, photo = false) => photo && p.avatar
+    ? `<span class="dot pic" style="--c:${esc(p.color)}" aria-hidden="true"><img src="${esc(p.avatar)}" alt="" loading="lazy"></span>`
+    : `<span class="dot" style="--c:${esc(p.color)}" aria-hidden="true">${esc(p.name[0].toUpperCase())}</span>`;
 
   // Data "AAAA-MM-DD" lida como data local (sem deslocar o dia por fuso).
   const fmtDate = iso => {
@@ -44,6 +47,17 @@ const TFT = (() => {
     if (!y || !m || !d) return esc(iso);
     return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   };
+
+  // "15 de dez. de 2026" ou "15 de dez. de 2026 a 22 de dez. de 2026" quando o campeonato tem fim.
+  const period = t => t.end && t.end !== t.date ? `${fmtDate(t.date)} a ${fmtDate(t.end)}` : fmtDate(t.date);
+
+  // Hoje em "AAAA-MM-DD", no fuso de quem está vendo.
+  const today = () => new Date().toLocaleDateString('sv');
+
+  // Próximo jogo sem placar, de hoje em diante.
+  const nextMatch = t => (t.matches || [])
+    .filter(x => x.date >= today() && !Number.isFinite(x.us))
+    .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))[0];
 
   const result = (us, them) => {
     if (!Number.isFinite(us) || !Number.isFinite(them)) return null;
@@ -66,5 +80,5 @@ const TFT = (() => {
     el.innerHTML = `<p class="err">${esc(err.message)} Se você abriu o arquivo direto do computador, abra pelo endereço do site.</p>`;
   };
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, result, header, fail };
+  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, header, fail };
 })();

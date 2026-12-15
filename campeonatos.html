@@ -8,6 +8,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
+.tools label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.tools label.grow{flex:1 1 260px}
+.tools input,.tools select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px}
+.tools input:focus,.tools select:focus{border-color:var(--brand)}
+.count{margin:10px 0 0}
 .tour{margin-top:18px}
 .tour-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .tour-head h2{margin-inline-end:auto}
@@ -16,37 +22,59 @@
 .record{font:700 28px "Barlow Condensed",sans-serif}
 .lineup{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .lineup span{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px 3px 4px}
-.lineup .dot{width:22px;height:22px;font-size:12px;border-width:1px}
-table{min-width:560px}
+.lineup .dot{width:26px;height:26px;font-size:12px;border-width:2px}
+table{min-width:620px}
+td small{display:block;color:var(--mute);font-size:14px;margin-top:2px;white-space:pre-line}
+.todo{color:var(--mute);font-size:14px}
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:22px}
+.pager button{min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pager button[aria-current=page]{background:var(--brand);border-color:var(--brand);color:#111}
+.pager button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
 <header id="top"></header>
 <main class="wrap">
   <h1>Campeonatos</h1>
-  <p class="mute">Campeonatos do TFT, link do hub e resultado de cada partida.</p>
+  <p class="mute">Campeonatos do TFT, link do hub e jogos de cada um.</p>
+  <div class="tools" role="search">
+    <label class="grow">Buscar
+      <input id="q" type="search" placeholder="Nome do campeonato ou adversário" autocomplete="off">
+    </label>
+    <label>Situação
+      <select id="st"><option value="">Todas</option></select>
+    </label>
+  </div>
+  <p class="note count" id="count" aria-live="polite"></p>
   <div id="list"></div>
+  <nav class="pager" id="pager" aria-label="Páginas"></nav>
 </main>
 <script src="assets/site.js"></script>
 <script>
 {
-const { TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, result, header, fail } = TFT;
+const { TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, result, header, fail } = TFT;
 header();
 
+const PER_PAGE = 5;
 const RESULT_LABEL = { v: 'V', d: 'D', e: 'E' };
 
-const matchRows = (matches, mapName) => matches.map(x => {
-  const r = result(x.us, x.them);
-  const link = safeUrl(x.link);
-  return `<tr>
-    <td>${x.date ? fmtDate(x.date) : ''}</td>
-    <td>${esc(x.opponent)}</td>
-    <td>${esc(mapName(x.map))}</td>
-    <td>${r ? `${x.us} × ${x.them}` : '—'}</td>
-    <td>${r ? `<span class="res ${r}">${RESULT_LABEL[r]}</span>` : ''}</td>
-    <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Partida</a>` : ''}</td>
-  </tr>`;
-}).join('');
+// Busca sem diferenciar maiúscula nem acento.
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const matchRows = (matches, mapName) => [...matches]
+  .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
+  .map(x => {
+    const r = result(x.us, x.them);
+    const link = safeUrl(x.link);
+    return `<tr>
+      <td>${x.date ? fmtDate(x.date) : ''}${x.time ? `<small>${esc(x.time)}</small>` : ''}</td>
+      <td>${esc(x.opponent)}${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</td>
+      <td>${x.map ? esc(mapName(x.map)) : '<span class="todo">a definir</span>'}</td>
+      <td>${r ? `${x.us} × ${x.them}` : '<span class="todo">a jogar</span>'}</td>
+      <td>${r ? `<span class="res ${r}">${RESULT_LABEL[r]}</span>` : ''}</td>
+      <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Partida</a>` : ''}</td>
+    </tr>`;
+  }).join('');
 
 const record = matches => {
   const rs = matches.map(x => result(x.us, x.them)).filter(Boolean);
@@ -55,27 +83,73 @@ const record = matches => {
 };
 
 const el = document.getElementById('list');
+const qEl = document.getElementById('q');
+const stEl = document.getElementById('st');
+const countEl = document.getElementById('count');
+const pagerEl = document.getElementById('pager');
+
+stEl.insertAdjacentHTML('beforeend', Object.entries(TOURNAMENT_STATUS)
+  .map(([k, s]) => `<option value="${esc(k)}">${esc(s.label)}</option>`).join(''));
+
 Promise.all([load('tournaments'), load('team'), load('maps')]).then(([tours, team, maps]) => {
   const P = Object.fromEntries(team.players.map(p => [p.id, p]));
   const mapName = id => maps.maps.find(m => m.id === id)?.name || id || '';
   const sorted = [...tours].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  if (!sorted.length) { el.innerHTML = '<p class="card">Nenhum campeonato cadastrado ainda.</p>'; return; }
+  let page = 1;
 
-  el.innerHTML = sorted.map(t => {
+  const card = t => {
     const hub = safeUrl(t.hub);
     const matches = t.matches || [];
     const rec = record(matches);
     return `<article class="card tour" id="${esc(t.id)}">
       <div class="tour-head"><h2>${esc(t.name)}</h2>${badge(TOURNAMENT_STATUS, t.status)}</div>
-      <div class="facts"><span>Data: <b>${fmtDate(t.date)}</b></span>${rec ? `<span>Campanha: <b class="record">${rec}</b></span>` : ''}</div>
+      <div class="facts"><span>Data: <b>${period(t)}</b></span>${t.organizer ? `<span>Organização: <b>${esc(t.organizer)}</b></span>` : ''}${rec ? `<span>Campanha: <b class="record">${rec}</b></span>` : ''}</div>
       ${hub ? `<a class="btn" href="${esc(hub)}" target="_blank" rel="noopener">Abrir hub do campeonato</a>` : '<div class="links"><span>Link do hub a preencher</span></div>'}
-      ${t.lineup?.length ? `<div class="lineup">${t.lineup.filter(id => P[id]).map(id => `<span>${dot(P[id])}${esc(P[id].name)}</span>`).join('')}</div>` : ''}
+      ${t.lineup?.length ? `<div class="lineup">${t.lineup.filter(id => P[id]).map(id => `<span>${dot(P[id], true)}${esc(P[id].name)}</span>`).join('')}</div>` : ''}
       ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
       ${matches.length
         ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Adversário</th><th>Mapa</th><th>Placar</th><th>Resultado</th><th></th></tr></thead><tbody>${matchRows(matches, mapName)}</tbody></table></div>`
         : '<p class="note">Nenhuma partida registrada ainda.</p>'}
     </article>`;
-  }).join('');
+  };
+
+  const render = () => {
+    const q = norm(qEl.value.trim());
+    const st = stEl.value;
+    const found = sorted.filter(t =>
+      (!st || t.status === st) &&
+      (!q || norm([t.name, t.organizer, ...(t.matches || []).map(x => x.opponent)].join(' ')).includes(q)));
+
+    const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+    page = Math.min(page, pages);
+    const slice = found.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+    if (!sorted.length) el.innerHTML = '<p class="card">Nenhum campeonato cadastrado ainda.</p>';
+    else if (!found.length) el.innerHTML = '<p class="card">Nenhum campeonato encontrado com esse filtro.</p>';
+    else el.innerHTML = slice.map(card).join('');
+
+    countEl.textContent = sorted.length
+      ? `${found.length} de ${sorted.length} campeonato${sorted.length === 1 ? '' : 's'}`
+      : '';
+
+    pagerEl.innerHTML = pages < 2 ? '' :
+      `<button type="button" data-go="${page - 1}"${page === 1 ? ' disabled' : ''}>Anterior</button>` +
+      Array.from({ length: pages }, (_, i) => i + 1).map(n =>
+        `<button type="button" data-go="${n}"${n === page ? ' aria-current="page"' : ''} aria-label="Página ${n}">${n}</button>`).join('') +
+      `<button type="button" data-go="${page + 1}"${page === pages ? ' disabled' : ''}>Próxima</button>`;
+  };
+
+  qEl.addEventListener('input', () => { page = 1; render(); });
+  stEl.addEventListener('change', () => { page = 1; render(); });
+  pagerEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-go]');
+    if (!b || b.disabled) return;
+    page = +b.dataset.go;
+    render();
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  render();
 }).catch(err => fail(el, err));
 }
 </script>
