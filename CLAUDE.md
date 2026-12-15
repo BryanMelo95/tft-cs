@@ -1,6 +1,6 @@
 # TFT — contexto do projeto
 
-Site do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado na **Vercel pessoal do capitão** (https://tft-cs.vercel.app, projeto `tft-cs` no time "Bryan Melo's projects", ligado ao GitHub: cada push no `main` publica). O GitHub Pages (https://bryanmelo95.github.io/tft-cs/) não serve mais o site (ele só publica arquivos estáticos); desligar quando o capitão quiser. **O site público não tem login.** Só o capitão publica, pela página `/admin` (fora do menu), com o Google dele (decisão do capitão, 15/12/2026).
+Site do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado na **Vercel pessoal do capitão** (https://tft-cs.vercel.app, projeto `tft-cs` no time "Bryan Melo's projects", ligado ao GitHub: cada push no `main` publica). O GitHub Pages foi desligado em 15/12/2026 (a pedido do capitão), depois da troca para Next.js. **O site público não tem login.** Só o capitão publica, pela página `/admin` (fora do menu), com o Google dele (decisão do capitão, 15/12/2026).
 
 ## Como funciona
 - **Next.js 16.5** (App Router, Cache Components, Turbopack) + React 19 + TypeScript + Tailwind 4 + Motion (`motion/react`) + Firebase (npm). Desde 15/12/2026 (antes era HTML puro). Antes de mexer em código do Next, leia `node_modules/next/dist/docs/` (a versão tem mudanças; ver `AGENTS.md`). Rode `npx tsc --noEmit`, `npx eslint src` e `npm run build` antes de publicar.
