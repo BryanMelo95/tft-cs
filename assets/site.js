@@ -1,13 +1,13 @@
 // Utilitários comuns a todas as páginas do site.
 const TFT = (() => {
   const PAGES = [
-    ['index.html', 'Início'],
-    ['posicionamento.html', 'Posicionamento'],
-    ['tatico.html', 'Mapa tático'],
-    ['livro.html', 'Livro tático'],
-    ['campeonatos.html', 'Campeonatos'],
-    ['demos.html', 'Demos'],
-    ['elenco.html', 'Elenco']
+    ['./', 'Início'],
+    ['posicionamento', 'Posicionamento'],
+    ['tatico', 'Mapa tático'],
+    ['livro', 'Livro tático'],
+    ['campeonatos', 'Campeonatos'],
+    ['demos', 'Demos'],
+    ['elenco', 'Elenco']
   ];
 
   // Classificação do mapa no veto (o capitão escolhe no Admin).
@@ -160,14 +160,15 @@ const TFT = (() => {
     .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))[0];
 
   const header = () => {
-    const here = location.pathname.split('/').pop() || 'index.html';
+    // Endereços sem .html (o GitHub Pages abre /tatico como tatico.html); os antigos com .html seguem valendo.
+    const here = (location.pathname.split('/').pop() || '').replace(/\.html$/, '') || 'index';
     const el = document.getElementById('top');
     el.className = 'top';
     el.innerHTML = `<div class="wrap">
-      <a class="logo" href="index.html"><img src="assets/tft.webp" alt="" width="44" height="44">TFT</a>
+      <a class="logo" href="./"><img src="assets/tft.webp" alt="" width="44" height="44">TFT</a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
       <nav class="menu" id="menu" aria-label="Seções">${PAGES.map(([href, label]) =>
-        `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+        `<a href="${href}"${(href === './' ? 'index' : href) === here ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     </div>`;
 
     // No celular o menu fica atrás do botão de três linhas e abre na vertical.

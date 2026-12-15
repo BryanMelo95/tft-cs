@@ -6,7 +6,7 @@
 <title>Posicionamento — TFT</title>
 <link rel="icon" href="assets/tft.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=202612151651">
+<link rel="stylesheet" href="assets/site.css?v=202612151709">
 <style>
 main.wrap{padding-top:18px}
 .pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
@@ -70,7 +70,7 @@ main.wrap{padding-top:18px}
   </div>
 </main>
 
-<script src="assets/site.js?v=202612151651"></script>
+<script src="assets/site.js?v=202612151709"></script>
 <script>
 {
 const { MAP_STATUS, esc, load, badge, dot, header, fail } = TFT;
@@ -96,7 +96,7 @@ const start = ({ team, data }) => {
         <button class="ct" type="button" data-side="ct" aria-pressed="${side === 'ct'}"><img src="assets/sides/ct.svg" alt="">CT</button>
         <button class="tr" type="button" data-side="tr" aria-pressed="${side === 'tr'}"><img src="assets/sides/tr.svg" alt="">TR</button>
       </div>
-      <a class="to-tatico" href="tatico.html#${esc(m.id)}-${side}">Abrir no mapa tático</a></div>
+      <a class="to-tatico" href="tatico#${esc(m.id)}-${side}">Abrir no mapa tático</a></div>
     <div class="view">
       <div class="radar"><img src="assets/radars/${esc(m.id)}.webp" alt="Radar da ${esc(m.name)} com as posições de ${side.toUpperCase()}">
         ${(m.tags || []).map(t => `<b class="tag ${esc(t.side)}" style="left:${+t.x}%;top:${+t.y}%">${esc(t.side.toUpperCase())}</b>`).join('')}

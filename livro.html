@@ -6,7 +6,7 @@
 <title>Livro tático — TFT</title>
 <link rel="icon" href="assets/tft.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=202612151651">
+<link rel="stylesheet" href="assets/site.css?v=202612151709">
 <style>
 main.wrap{padding-top:18px}
 .pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
@@ -92,7 +92,7 @@ main.wrap{padding-top:18px}
   </div>
 </main>
 <div class="tview" id="tview" hidden role="dialog" aria-modal="true"></div>
-<script src="assets/site.js?v=202612151651"></script>
+<script src="assets/site.js?v=202612151709"></script>
 <script>
 {
 const { MAP_STATUS, esc, load, badge, readCollection, header, fail } = TFT;
@@ -209,10 +209,10 @@ const renderMap = id => {
         <canvas data-thumb="${esc(t.id)}" aria-hidden="true"></canvas>
         <span class="body"><b>${esc(t.name)}</b>${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</span></button>`).join('')}</div></div>` : '';
     }).join('');
-    return `<section class="sidecol ${sd}">${sideHead(sd, list.length)}${groups || `<p class="none">Nenhuma tática de ${sd === 'tr' ? 'TR' : 'CT'}. <a href="tatico.html#${esc(id)}-${sd}">Desenhar</a></p>`}</section>`;
+    return `<section class="sidecol ${sd}">${sideHead(sd, list.length)}${groups || `<p class="none">Nenhuma tática de ${sd === 'tr' ? 'TR' : 'CT'}. <a href="tatico#${esc(id)}-${sd}">Desenhar</a></p>`}</section>`;
   };
   view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
-      <a class="draw" href="tatico.html#${esc(id)}-ct">Desenhar tática</a></div>
+      <a class="draw" href="tatico#${esc(id)}-ct">Desenhar tática</a></div>
     <div class="sides2">${col('ct')}${col('tr')}</div>`;
   view.querySelectorAll('canvas[data-thumb]').forEach(cv => drawTactic(cv, tactics.find(t => t.id === cv.dataset.thumb)));
 };
@@ -236,7 +236,7 @@ const openTactic = async t => {
         <span><i style="background:#ff5a14"></i>Molotov</span><span><i style="background:#2f8f52"></i>HE</span>
       </div>
       <div class="acts">
-        <a href="tatico.html?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${sd}">Editar no mapa tático</a>
+        <a href="tatico?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${sd}">Editar no mapa tático</a>
         <button type="button" id="tclose">Fechar</button>
       </div>
     </div></div>`;
