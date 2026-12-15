@@ -258,7 +258,8 @@ const img = src => {
 };
 
 /* ---------- Desenho ---------- */
-let S = 600; // tamanho da lousa em pixels de tela
+// A área cinza ocupa toda a coluna central (CW x CH); o mapa é um quadrado de lado S centralizado nela (BX, BY).
+let S = 600, CW = 600, CH = 600, BX = 0, BY = 0;
 const R = { player: 0.021, smoke: 0.04, molly: 0.03, flash: 0.025, he: 0.017 };
 
 const drawUtil = (it, X, Y) => {
@@ -314,11 +315,11 @@ const draw = () => {
   if (!state) return;
   const dpr = devicePixelRatio || 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S, S);
+  ctx.clearRect(0, 0, CW, CH);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--radar') || '#1a1d21';
-  ctx.fillRect(0, 0, S, S);
+  ctx.fillRect(0, 0, CW, CH);
   // zoom: tudo abaixo é desenhado no espaço da lousa (0..S) com a escala e o deslocamento do zoom
-  ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.ox, dpr * view.oy);
+  ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * (view.ox + BX * view.z), dpr * (view.oy + BY * view.z));
   const radar = img(`assets/radars/${mapId}.webp`);
   if (radar) ctx.drawImage(radar, 0, 0, S, S);
 
@@ -360,12 +361,15 @@ const wrapEl = document.getElementById('boardwrap');
 const resize = () => {
   const top = wrapEl.getBoundingClientRect().top;
   const roomH = document.fullscreenElement ? innerHeight - top - 36 : innerHeight - Math.max(top, 120) - 40;
-  const old = S;
-  S = Math.floor(Math.max(280, Math.min(wrapEl.clientWidth, roomH > 280 ? roomH : wrapEl.clientWidth)));
-  if (old && old !== S) { view.ox *= S / old; view.oy *= S / old; }
+  const oldW = CW, oldH = CH;
+  CW = Math.floor(Math.max(280, wrapEl.clientWidth));
+  CH = Math.floor(Math.max(280, roomH > 280 ? roomH : CW));
+  S = Math.min(CW, CH);
+  BX = (CW - S) / 2; BY = (CH - S) / 2;
+  if (oldW && (oldW !== CW || oldH !== CH)) { view.ox *= CW / oldW; view.oy *= CH / oldH; }
   const dpr = devicePixelRatio || 1;
-  board.style.width = board.style.height = `${S}px`;
-  board.width = board.height = Math.round(S * dpr);
+  board.style.width = `${CW}px`; board.style.height = `${CH}px`;
+  board.width = Math.round(CW * dpr); board.height = Math.round(CH * dpr);
   draw();
 };
 new ResizeObserver(resize).observe(wrapEl);
@@ -379,8 +383,8 @@ document.addEventListener('fullscreenchange', () => {
 // Zoom da lousa: escala z (1 a 5) e deslocamento em pixels de tela.
 let view = { z: 1, ox: 0, oy: 0 };
 const clampView = () => {
-  view.ox = Math.min(0, Math.max(S - S * view.z, view.ox));
-  view.oy = Math.min(0, Math.max(S - S * view.z, view.oy));
+  view.ox = Math.min(0, Math.max(CW - CW * view.z, view.ox));
+  view.oy = Math.min(0, Math.max(CH - CH * view.z, view.oy));
 };
 const zoomBtn = document.getElementById('zoomreset');
 const showZoom = () => {
@@ -402,8 +406,8 @@ board.addEventListener('contextmenu', e => e.preventDefault());
 
 // Ponto do mouse em coordenadas da lousa (0..1), já descontando o zoom.
 const pos = e => {
-  const r = board.getBoundingClientRect(), k = r.width / S;
-  return [((e.clientX - r.left) / k - view.ox) / view.z / S, ((e.clientY - r.top) / k - view.oy) / view.z / S];
+  const r = board.getBoundingClientRect(), k = r.width / CW;
+  return [(((e.clientX - r.left) / k - view.ox) / view.z - BX) / S, (((e.clientY - r.top) / k - view.oy) / view.z - BY) / S];
 };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const segDist = (p, a, b) => {

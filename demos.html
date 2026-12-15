@@ -184,7 +184,7 @@ main.wrap{padding-top:20px}
       <label>Mapa<select id="fmap"><option value="">Todos</option></select></label>
       <label>Campeonato<select id="ftour"><option value="">Todos</option></select></label>
     </div>
-    <button class="impbtn" type="button" id="impBtn" hidden>Importar demo</button>
+    <button class="impbtn" type="button" id="impBtn">Importar demo</button>
   </div>
   <div class="imp" id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle">
     <form class="impbox" id="impForm">
@@ -655,11 +655,11 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Importar demo (só no navegador do admin) ---------- */
-// O navegador não lê .dem; quem lê é o importador local (ferramentas/servidor_demos.py), ligado pelo
+// O botão aparece para todos (pedido do capitão). O navegador não lê .dem; quem lê é o importador local (ferramentas/servidor_demos.py), ligado pelo
 // "Abrir importador de demos.bat" no computador do capitão.
 const HELPER = 'http://127.0.0.1:8766';
 let importing = false;
-$('impBtn').hidden = localStorage.getItem('tft-admin') !== '1';
+
 const impMsg = (text, pct = null) => {
   $('impProg').hidden = false;
   $('impMsg').textContent = text;
