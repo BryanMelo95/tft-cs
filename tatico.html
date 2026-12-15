@@ -84,7 +84,13 @@ main.board-page{padding:10px}
 .tac .sd.ct{background:var(--ct)}.tac .sd.tr{background:var(--tr)}
 .tac .del{min-height:32px;padding:0 10px;border-radius:7px;border:1px solid #6b2a26;background:none;color:#ff8a8a;font:600 13px Barlow,sans-serif}
 .tac .del.armed{background:var(--loss);color:#fff}
-.book .none{color:#9aa4b1;font-size:14px}
+.book .none{color:#9aa4b1;font-size:14px;margin:0}
+.book .gobook{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.bside{display:grid;gap:6px;padding-top:6px;border-top:3px solid var(--k)}
+.bside.ct{--k:#5d79ae}.bside.tr{--k:#d4a84b}
+.bside h3{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--k);margin:2px 0}
+.bside h3 img{width:26px;height:26px}
+.bside h3 small{margin-inline-start:auto;color:#9aa4b1;font:600 13px Barlow,sans-serif}
 #board{display:block;border-radius:12px;background:var(--radar);touch-action:none;cursor:crosshair}
 #board.pan{cursor:move}
 #board.grab{cursor:grab}#board.grabbing{cursor:grabbing}#board.erase{cursor:not-allowed}
@@ -542,24 +548,30 @@ const loadTactics = async () => {
   tactics = (await TFT.readCollection('tactics')).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 };
 
+// Gaveta: táticas do mapa aberto (ou de todos), sempre separadas em CT e TR.
 const renderBook = () => {
   const mapName = id => MAPS.find(m => m.id === id)?.name || id;
   const list = bookAll ? tactics : tactics.filter(t => t.map === mapId);
   const item = t => `<div class="tac">
       <button class="open" type="button" data-tac="${esc(t.id)}"><b>${esc(t.name)}</b>
-        <small><span class="sd ${t.side === 'tr' ? 'tr' : 'ct'}">${t.side === 'tr' ? 'TR' : 'CT'}</span>${t.kind ? `<span class="kd">${esc(KIND[t.kind] || t.kind)}</span>` : ''}${esc(mapName(t.map))} · ${esc(new Date(t.createdAt).toLocaleDateString('pt-BR'))}</small>
+        <small>${t.kind ? `<span class="kd">${esc(KIND[t.kind] || t.kind)}</span>` : ''}${bookAll ? `${esc(mapName(t.map))} · ` : ''}${esc(new Date(t.createdAt).toLocaleDateString('pt-BR'))}</small>
         ${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</button>
       <button class="del" type="button" data-del="${esc(t.id)}">Excluir</button>
     </div>`;
-  const groups = bookAll ? [...new Set(list.map(t => t.map))].map(id => `<h3>${esc(mapName(id))}</h3>${list.filter(t => t.map === id).map(item).join('')}`).join('') : list.map(item).join('');
+  const sideBlock = (sd, label) => {
+    const l = list.filter(t => (t.side === 'tr' ? 'tr' : 'ct') === sd);
+    return `<div class="bside ${sd}"><h3><img src="assets/sides/${sd}.svg" alt="">${label}<small>${l.length}</small></h3>
+      ${l.map(item).join('') || '<p class="none">Nenhuma tática.</p>'}</div>`;
+  };
+  const sides = side === 'tr' ? sideBlock('tr', 'TR') + sideBlock('ct', 'CT') : sideBlock('ct', 'CT') + sideBlock('tr', 'TR');
   bookEl.innerHTML = `<div class="bhead"><h2>Livro tático</h2><button class="act" type="button" id="bookclose">Fechar</button></div>
+    <a class="act gobook" href="livro.html#${esc(mapId)}">Ir ao livro tático</a>
     <div class="filter" role="group" aria-label="Quais táticas">
       <button type="button" data-all="0" aria-pressed="${!bookAll}">${esc(mapName(mapId))}</button>
       <button type="button" data-all="1" aria-pressed="${bookAll}">Todos os mapas</button>
     </div>
-    ${groups || `<p class="none">Nenhuma tática salva${bookAll ? '' : ` na ${esc(mapName(mapId))}`}.</p>`}`;
+    ${sides}`;
 };
-
 const toggleBook = async show => {
   bookEl.hidden = !show;
   document.getElementById('bookbtn').setAttribute('aria-pressed', String(show));

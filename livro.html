@@ -34,25 +34,46 @@ main.wrap{padding-top:18px}
 .kcard b{position:relative;font:700 32px "Barlow Condensed",sans-serif}
 .vnote{max-width:760px;margin-top:16px}
 
-/* Táticas */
-.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.segf{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.segf button{min-height:42px;padding:0 14px;border:0;background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif}
-.segf button[aria-pressed=true]{background:var(--brand);color:#111}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.tcard{display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--line);background:var(--card);overflow:hidden;text-decoration:none;color:inherit}
-.tcard:hover{border-color:var(--brand)}
+/* Táticas: CT e TR sempre separados */
+.sides2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:1100px){.sides2{grid-template-columns:1fr}}
+.sidecol{border-radius:14px;border:1px solid var(--line);background:var(--card);border-top:4px solid var(--k);padding:14px}
+.sidecol.ct{--k:#5d79ae}.sidecol.tr{--k:#d4a84b}
+.sidehead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sidehead img{width:40px;height:40px}
+.sidehead h3{font-size:28px;color:var(--k)}
+.sidehead small{color:var(--mute);margin-inline-start:auto}
+.kgroup+.kgroup{margin-top:14px}
+.kgroup h4{margin:0 0 8px;font:700 16px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tcard{display:flex;flex-direction:column;border-radius:10px;border:1px solid var(--line);background:var(--bg);overflow:hidden;color:inherit;text-align:left;padding:0;font:inherit;cursor:pointer}
+.tcard:hover,.tcard:focus-visible{border-color:var(--brand)}
 .tcard canvas{display:block;width:100%;aspect-ratio:1;background:var(--radar)}
-.tcard .body{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
-.tcard b{font:700 22px "Barlow Condensed",sans-serif;line-height:1.1}
-.tcard .tags{display:flex;flex-wrap:wrap;gap:6px}
-.tcard .tg{font:700 12px Barlow,sans-serif;border-radius:5px;padding:1px 7px;color:#fff}
-.tg.ct{background:var(--ct)}.tg.tr{background:var(--tr)}
-.tg.k{background:#3a4049}
-.tcard p{margin:0;color:var(--mute);font-size:15px}
-.tcard .go{margin-top:4px;font-weight:700;color:var(--brand)}
+.tcard .body{display:flex;flex-direction:column;gap:3px;padding:8px 10px}
+.tcard b{font:700 19px "Barlow Condensed",sans-serif;line-height:1.1}
+.tcard small{color:var(--mute);font-size:13px}
+.none{color:var(--mute);margin:4px 0 0}
 .empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
 
+/* Tática aberta */
+.tview{position:fixed;inset:0;z-index:120;background:rgba(5,6,8,.85);display:grid;place-items:center;padding:16px}
+.tview[hidden]{display:none}
+.tbox{display:grid;grid-template-columns:auto minmax(260px,340px);gap:18px;max-width:100%;max-height:100%;overflow:auto;background:#111418;border:1px solid #2a2f36;border-radius:14px;padding:16px;color:#eceef1}
+@media(max-width:900px){.tbox{grid-template-columns:1fr}}
+.tbox canvas{display:block;border-radius:10px;background:#1a1d21}
+.tinfo{display:flex;flex-direction:column;gap:10px}
+.tinfo .sidehead{margin:0}
+.tinfo h2{font-size:30px;line-height:1.05}
+.tinfo .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tinfo .tg{font:700 13px Barlow,sans-serif;border-radius:5px;padding:2px 8px;color:#111;background:#d9dde3}
+.tinfo p{margin:0;color:#c9ced6;white-space:pre-line}
+.tinfo .legend{display:grid;gap:6px;color:#9aa4b1;font-size:14px}
+.tinfo .legend span{display:flex;align-items:center;gap:8px}
+.tinfo .legend i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.tinfo .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.tinfo .acts a,.tinfo .acts button{min-height:44px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;font:700 15px Barlow,sans-serif;text-decoration:none}
+.tinfo .acts a{background:var(--brand);color:#111}
+.tinfo .acts button{background:#15181c;color:#eceef1;border:1px solid #2a2f36}
 @media(max-width:760px){
   .pgrid{grid-template-columns:1fr}
   .side{position:static;grid-auto-flow:column;grid-auto-columns:180px;overflow-x:auto}
@@ -69,6 +90,7 @@ main.wrap{padding-top:18px}
     <section id="view" aria-live="polite"></section>
   </div>
 </main>
+<div class="tview" id="tview" hidden role="dialog" aria-modal="true"></div>
 <script src="assets/site.js"></script>
 <script>
 {
@@ -83,51 +105,87 @@ const DEFAULT_VETO = {
 };
 
 let MAPS = [], P = {}, tactics = [], veto = DEFAULT_VETO, notes = {};
-let fSide = '', fKind = '';
 const nav = document.getElementById('nav');
 const view = document.getElementById('view');
 const mapName = id => MAPS.find(m => m.id === id)?.name || id;
 
-/* ---------- Miniatura da tática ---------- */
+/* ---------- Desenho da tática (miniatura e visualização grande) ---------- */
 const imgs = {};
-const img = (src, cb) => {
+const img = src => new Promise(ok => {
+  if (!src) { ok(null); return; }
   if (!imgs[src]) { const i = new Image(); i.src = src; imgs[src] = i; }
   const i = imgs[src];
-  if (i.complete && i.naturalWidth) cb(i); else i.addEventListener('load', () => cb(i), { once: true });
-};
-const drawThumb = (cv, t) => {
-  const S = cv.clientWidth || 300, dpr = devicePixelRatio || 1;
+  if (i.complete) ok(i.naturalWidth ? i : null);
+  else { i.addEventListener('load', () => ok(i), { once: true }); i.addEventListener('error', () => ok(null), { once: true }); }
+});
+const UR = { smoke: 0.04, molly: 0.03, flash: 0.025, he: 0.017 };
+const drawTactic = async (cv, t, big = false) => {
+  const S = Math.round(cv.clientWidth) || 300, dpr = devicePixelRatio || 1;
   cv.width = cv.height = Math.round(S * dpr);
   const ctx = cv.getContext('2d');
   let b = {}; try { b = JSON.parse(t.board || '{}'); } catch {}
-  img(`assets/radars/${t.map}.webp`, radar => {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.drawImage(radar, 0, 0, S, S);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const it of b.items || []) {
-      if (it.type === 'stroke') {
-        ctx.strokeStyle = it.color; ctx.lineWidth = Math.max(1.5, S * 0.006);
-        ctx.beginPath(); it.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S))); ctx.stroke();
-      } else if (it.type === 'arrow') {
-        const [x1, y1] = [it.a[0] * S, it.a[1] * S], [x2, y2] = [it.b[0] * S, it.b[1] * S], a = Math.atan2(y2 - y1, x2 - x1), h = S * 0.03;
-        ctx.strokeStyle = ctx.fillStyle = it.color; ctx.lineWidth = Math.max(1.5, S * 0.006);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)); ctx.lineTo(x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)); ctx.fill();
-      } else if (it.type === 'util') {
-        const r = S * ({ smoke: 0.04, molly: 0.03, flash: 0.022, he: 0.018 }[it.kind] || 0.02);
-        ctx.fillStyle = { smoke: 'rgba(220,224,230,.85)', molly: 'rgba(255,90,20,.6)', flash: '#ffe14d', he: '#2f8f52' }[it.kind] || '#fff';
-        ctx.beginPath(); ctx.arc(it.x * S, it.y * S, r, 0, 7); ctx.fill();
-      }
+  const radar = await img(`assets/radars/${t.map}.webp`);
+  const faces = big ? await Promise.all((b.players || []).map(s => img(P[s.p]?.avatar))) : [];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#1a1d21'; ctx.fillRect(0, 0, S, S);
+  if (radar) ctx.drawImage(radar, 0, 0, S, S);
+  const lw = Math.max(1.5, S * (big ? 0.0045 : 0.006));
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const it of b.items || []) {
+    if (it.type === 'stroke') {
+      ctx.strokeStyle = it.color; ctx.lineWidth = lw;
+      ctx.beginPath(); it.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S))); ctx.stroke();
+    } else if (it.type === 'arrow') {
+      const [x1, y1] = [it.a[0] * S, it.a[1] * S], [x2, y2] = [it.b[0] * S, it.b[1] * S], a = Math.atan2(y2 - y1, x2 - x1), h = S * 0.026;
+      ctx.strokeStyle = ctx.fillStyle = it.color; ctx.lineWidth = lw * 1.15;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * h * 0.6, y2 - Math.sin(a) * h * 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)); ctx.lineTo(x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)); ctx.fill();
     }
-    for (const s of b.players || []) {
-      const p = P[s.p]; if (!p) continue;
-      ctx.fillStyle = p.color || '#fc6000'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(s.x * S, s.y * S, S * 0.022, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  for (const it of b.items || []) {
+    if (it.type !== 'util') continue;
+    const x = it.x * S, y = it.y * S, r = S * (UR[it.kind] || 0.02);
+    ctx.save();
+    if (it.kind === 'smoke') {
+      const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+      g.addColorStop(0, 'rgba(225,228,232,.92)'); g.addColorStop(1, 'rgba(180,186,194,.72)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    } else if (it.kind === 'molly') {
+      ctx.fillStyle = 'rgba(255,90,20,.45)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#ff5a14'; ctx.stroke();
+      ctx.fillStyle = '#ffb000'; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill();
+    } else if (it.kind === 'flash') {
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) { const a = (Math.PI / 8) * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#111'; ctx.stroke();
+    } else if (it.kind === 'he') {
+      ctx.fillStyle = '#2f8f52'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      if (big) { ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(r)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('HE', x, y + 1); }
+    }
+    ctx.restore();
+  }
+  (b.players || []).forEach((s, i) => {
+    const p = P[s.p]; if (!p) return;
+    const x = s.x * S, y = s.y * S, r = S * (big ? 0.021 : 0.024);
+    ctx.fillStyle = p.color || '#fc6000'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    const face = faces[i];
+    if (face) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, 7); ctx.clip(); ctx.drawImage(face, x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6); ctx.restore(); }
+    else { ctx.lineWidth = 1.5; ctx.strokeStyle = '#111'; ctx.stroke(); }
+    if (big) {
+      ctx.font = `600 ${Math.max(11, Math.round(S * 0.018))}px Barlow, sans-serif`;
+      const w = ctx.measureText(p.name).width + 10, h = Math.max(15, S * 0.026);
+      ctx.fillStyle = 'rgba(10,12,15,.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y + r + 2, w, h, 4); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.name, x, y + r + 2 + h / 2 + 1);
     }
   });
 };
 
 /* ---------- Telas ---------- */
+const SIDES = [['ct', 'CT', 'assets/sides/ct.svg'], ['tr', 'TR', 'assets/sides/tr.svg']];
+const sideHead = (sd, count) => { const [, l, logo] = SIDES.find(s => s[0] === sd); return `<div class="sidehead"><img src="${logo}" alt=""><h3>${l}</h3>${count != null ? `<small>${count} tática${count === 1 ? '' : 's'}</small>` : ''}</div>`; };
+
 const renderVeto = () => {
   const steps = (veto.banOrder || []).filter(s => mapName(s.map));
   view.innerHTML = `<div class="head"><h2>Veto</h2></div>
@@ -142,24 +200,53 @@ const renderVeto = () => {
 
 const renderMap = id => {
   const m = MAPS.find(x => x.id === id);
-  const list = tactics.filter(t => t.map === id && (!fSide || t.side === fSide) && (!fKind || t.kind === fKind));
-  const segf = (attr, cur, opts) => `<div class="segf" role="group">${opts.map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
-  view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
-      <a class="draw" href="tatico.html#${esc(id)}-${fSide || 'ct'}">Desenhar tática</a></div>
-    <div class="filters">
-      ${segf('side', fSide, [['', 'CT e TR'], ['ct', 'CT'], ['tr', 'TR']])}
-      ${segf('kind', fKind, [['', 'Todas'], ...Object.entries(KIND)])}
-    </div>
-    ${list.length ? `<div class="tgrid">${list.map(t => `<a class="tcard" href="tatico.html?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${t.side === 'tr' ? 'tr' : 'ct'}">
+  const col = sd => {
+    const list = tactics.filter(t => t.map === id && (t.side === 'tr' ? 'tr' : 'ct') === sd);
+    const groups = Object.entries(KIND).map(([k, l]) => {
+      const g = list.filter(t => (t.kind || 'armada') === k);
+      return g.length ? `<div class="kgroup"><h4>${l}</h4><div class="tgrid">${g.map(t => `<button class="tcard" type="button" data-tac="${esc(t.id)}">
         <canvas data-thumb="${esc(t.id)}" aria-hidden="true"></canvas>
-        <span class="body"><b>${esc(t.name)}</b>
-          <span class="tags"><span class="tg ${t.side === 'tr' ? 'tr' : 'ct'}">${t.side === 'tr' ? 'TR' : 'CT'}</span>${t.kind ? `<span class="tg k">${esc(KIND[t.kind] || t.kind)}</span>` : ''}</span>
-          ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
-          <span class="go">Abrir no mapa tático</span></span>
-      </a>`).join('')}</div>`
-    : `<p class="empty">Nenhuma tática ${fKind ? `${esc(KIND[fKind])} ` : ''}${fSide ? `de ${fSide.toUpperCase()} ` : ''}na ${esc(m.name)}.</p>`}`;
-  view.querySelectorAll('canvas[data-thumb]').forEach(cv => drawThumb(cv, tactics.find(t => t.id === cv.dataset.thumb)));
+        <span class="body"><b>${esc(t.name)}</b>${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</span></button>`).join('')}</div></div>` : '';
+    }).join('');
+    return `<section class="sidecol ${sd}">${sideHead(sd, list.length)}${groups || `<p class="none">Nenhuma tática de ${sd === 'tr' ? 'TR' : 'CT'}. <a href="tatico.html#${esc(id)}-${sd}">Desenhar</a></p>`}</section>`;
+  };
+  view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
+      <a class="draw" href="tatico.html#${esc(id)}-ct">Desenhar tática</a></div>
+    <div class="sides2">${col('ct')}${col('tr')}</div>`;
+  view.querySelectorAll('canvas[data-thumb]').forEach(cv => drawTactic(cv, tactics.find(t => t.id === cv.dataset.thumb)));
 };
+
+/* ---------- Tática aberta ---------- */
+const tview = document.getElementById('tview');
+let lastFocus = null;
+const openTactic = async t => {
+  lastFocus = document.activeElement;
+  const sd = t.side === 'tr' ? 'tr' : 'ct';
+  const size = Math.min(innerHeight - 64, innerWidth - 420, 860);
+  tview.innerHTML = `<div class="tbox">
+    <canvas id="tcv" style="width:${Math.max(280, size)}px;height:${Math.max(280, size)}px" role="img" aria-label="Tática ${esc(t.name)}"></canvas>
+    <div class="tinfo">
+      ${sideHead(sd)}
+      <h2 id="ttitle">${esc(t.name)}</h2>
+      <div class="tags"><span class="tg">${esc(mapName(t.map))}</span><span class="tg">${esc(KIND[t.kind] || 'Armada')}</span></div>
+      ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
+      <div class="legend">
+        <span><i style="background:#c9cdd3"></i>Smoke</span><span><i style="background:#ffe14d"></i>Flash</span>
+        <span><i style="background:#ff5a14"></i>Molotov</span><span><i style="background:#2f8f52"></i>HE</span>
+      </div>
+      <div class="acts">
+        <a href="tatico.html?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${sd}">Editar no mapa tático</a>
+        <button type="button" id="tclose">Fechar</button>
+      </div>
+    </div></div>`;
+  tview.setAttribute('aria-labelledby', 'ttitle');
+  tview.hidden = false;
+  document.getElementById('tclose').focus();
+  await drawTactic(document.getElementById('tcv'), t, true);
+};
+const closeTactic = () => { tview.hidden = true; tview.innerHTML = ''; lastFocus?.focus(); };
+tview.addEventListener('click', e => { if (e.target === tview || e.target.id === 'tclose') closeTactic(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tview.hidden) closeTactic(); });
 
 const route = () => {
   const id = location.hash.slice(1);
@@ -169,10 +256,9 @@ const route = () => {
 };
 
 view.addEventListener('click', e => {
-  const s = e.target.closest('[data-side]'); if (s) { fSide = s.dataset.side; route(); return; }
-  const k = e.target.closest('[data-kind]'); if (k) { fKind = k.dataset.kind; route(); }
-});
-nav.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) location.hash = b.dataset.id; });
+  const c = e.target.closest('[data-tac]');
+  if (c) { const t = tactics.find(x => x.id === c.dataset.tac); if (t) openTactic(t); }
+});nav.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) location.hash = b.dataset.id; });
 addEventListener('hashchange', route);
 
 Promise.all([load('maps'), load('team'), readCollection('tactics').catch(() => []), readCollection('maps').catch(() => [])])
