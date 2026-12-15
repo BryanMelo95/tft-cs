@@ -5,6 +5,7 @@ export type Player = {
   name: string;
   aka?: string;
   role?: string;
+  weapon?: "rifle" | "awp" | string; // arma do player (mostrada no Posicionamento)
   color: string;
   status?: "titular" | "reserva" | "coach" | string;
   avatar?: string;
@@ -87,6 +88,12 @@ export const TOURNAMENT_STATUS: Record<string, { label: string; k: string }> = {
 };
 
 export const PLAYER_STATUS: Record<string, string> = { titular: "Titular", reserva: "Reserva", coach: "Coach" };
+
+// Arma de cada player, escolhida no Admin (Elenco). Enquanto não for salva lá, vale o que o capitão
+// passou em 15/12/2026: DON- e Kant de AWP; ElvisAplica, sbn-zoio e Paradiseg00d de rifle.
+export const WEAPON_LABEL: Record<string, string> = { rifle: "Rifle", awp: "AWP" };
+const WEAPON_DEFAULT: Record<string, string> = { don: "awp", ferked: "awp", elvis: "rifle", zoio: "rifle", paradise: "rifle" };
+export const weaponOf = (p: Player) => p.weapon || WEAPON_DEFAULT[p.id] || "";
 
 export const FORMAT_LABEL: Record<string, string> = { md1: "MD1", md3: "MD3", md5: "MD5" };
 

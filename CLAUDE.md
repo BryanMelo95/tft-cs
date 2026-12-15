@@ -64,6 +64,9 @@ Site do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicioname
 - A lousa é um componente só (`src/components/board/`: `engine.ts` motor do canvas, `board.tsx` tela com `mode="mesa" | "jogada"`). Endereços antigos: `/tatico` → `/mesa`; `/tatico?t=<id>` → `/livro/desenhar?t=<id>`.
 - Onde o texto abaixo disser "Mapa tático" ou `tatico.html`, leia "Mesa tática" (rabiscar) ou "tela de jogada" (salvar/editar), conforme essa divisão.
 
+- **Posicionamento** mostra abaixo do nome a **arma** do player (Rifle/AWP), não o texto da posição (pedido do capitão, 15/12/2026). Campo `weapon` do player, escolhido no Admin → Elenco ("Arma"); sem valor salvo vale o padrão em `src/lib/tft.ts` (DON- e Kant AWP; ElvisAplica, sbn-zoio, Paradiseg00d rifle). Botão "Editar no admin" abre `/admin#posicionamento-<mapa>-<lado>`.
+- **Admin** tem atalho no topo do site ("Admin", visível para todos; quem não é o capitão vê "Você não tem permissão para mexer aqui." e o banco recusa qualquer gravação). O menu mostra uma barrinha correndo no item clicado enquanto a página carrega.
+
 ## Estrutura do código (Next.js, no ar desde 15/12/2026)
 - Stack: Next.js 16.5 (App Router, Cache Components, Turbopack) + React 19 + TypeScript + Tailwind 4 + Motion (`motion/react`) + Firebase. Antes de mexer em código do Next, leia `node_modules/next/dist/docs/` (a versão tem mudanças). `npm run build` antes de publicar.
 - Estrutura: `src/app` (páginas), `src/components` (topo, ui, select), `src/lib/tft.ts` (tipos, banco REST com reserva JSON, regras: series, MAP_STATUS...), `src/lib/use-data.ts` (dados carregados no navegador, como antes: o que o Admin grava aparece na hora), `src/lib/pages.ts` (menu e quais páginas ainda são o HTML antigo).

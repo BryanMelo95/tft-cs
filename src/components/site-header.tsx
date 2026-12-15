@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,7 +11,22 @@ type NavPage = (typeof PAGES)[number];
 // Página antiga (HTML) abre com <a> comum; as novas usam a navegação do Next.
 function NavLink({ page, children, ...rest }: { page: NavPage } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
   if ("legacy" in page) return <a href={page.href} {...rest}>{children}</a>;
-  return <Link href={page.href} {...rest}>{children}</Link>;
+  return (
+    <Link href={page.href} {...rest}>
+      {children}
+      <Pending />
+    </Link>
+  );
+}
+
+// Barrinha que corre embaixo do item enquanto a página nova carrega: o clique sempre tem resposta.
+function Pending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-0.5 h-0.5 overflow-hidden rounded-full">
+      <span className={`block h-full w-1/2 rounded-full bg-[#f4f7fb] transition-opacity ${pending ? "animate-[pending_0.8s_ease-in-out_infinite] opacity-90" : "opacity-0"}`} />
+    </span>
+  );
 }
 
 export function SiteHeader() {
@@ -106,6 +121,16 @@ export function SiteHeader() {
           })}
         </nav>
 
+        {/* Atalho para o Admin: qualquer um vê; só a conta do capitão consegue mexer lá dentro. */}
+        <Link
+          href="/admin"
+          aria-current={path.startsWith("/admin") ? "page" : undefined}
+          className="relative hidden min-h-11 flex-none items-center rounded-lg border border-[#2c3138] px-3 font-semibold transition-colors hover:border-brand hover:text-brand aria-[current=page]:border-brand aria-[current=page]:text-brand md:flex"
+        >
+          Admin
+          <Pending />
+        </Link>
+
         {/* Celular: lista vertical atrás do botão de três linhas. */}
         <AnimatePresence initial={false}>
           {open && (
@@ -123,12 +148,23 @@ export function SiteHeader() {
                     page={p}
                     aria-current={current(p.href) ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className="flex min-h-12 items-center rounded-lg px-3.5 py-3 text-lg font-semibold hover:bg-[#1c2026] aria-[current=page]:bg-brand aria-[current=page]:text-[#111]"
+                    className="relative flex min-h-12 items-center rounded-lg px-3.5 py-3 text-lg font-semibold hover:bg-[#1c2026] aria-[current=page]:bg-brand aria-[current=page]:text-[#111]"
                   >
                     {p.label}
                   </NavLink>
                 </motion.div>
               ))}
+              <motion.div initial={{ x: -12, opacity: 0 }} animate={{ x: 0, opacity: 1, transition: { delay: 0.03 * PAGES.length } }}>
+                <Link
+                  href="/admin"
+                  onClick={() => setOpen(false)}
+                  aria-current={path.startsWith("/admin") ? "page" : undefined}
+                  className="relative mt-1 flex min-h-12 items-center rounded-lg border border-[#2c3138] px-3.5 py-3 text-lg font-semibold hover:bg-[#1c2026] aria-[current=page]:border-brand aria-[current=page]:text-brand"
+                >
+                  Admin
+                  <Pending />
+                </Link>
+              </motion.div>
             </motion.nav>
           )}
         </AnimatePresence>

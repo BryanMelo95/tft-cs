@@ -103,6 +103,16 @@
   animation: shimmer 1.4s linear infinite;
 }
 
+/* Barrinha do menu enquanto a página carrega */
+@keyframes pending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
 @keyframes shimmer {
   to {
     background-position: -200% 0;

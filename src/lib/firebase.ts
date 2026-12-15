@@ -46,6 +46,6 @@ export async function adminSession() {
   });
   if (!u) u = (await signInWithPopup(auth, new GoogleAuthProvider())).user;
   const ok = (await getDoc(doc(db, "admins", u.uid))).exists();
-  if (!ok) throw new Error("Só o admin salva ou exclui táticas.");
+  if (!ok) throw new Error("Você não tem permissão para salvar ou excluir táticas.");
   return u;
 }

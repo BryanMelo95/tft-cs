@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useData } from "@/lib/use-data";
 import { setHash, useHash } from "@/lib/use-hash";
-import { poolFirst, type GameMap, type Player, type Spot } from "@/lib/tft";
+import { WEAPON_LABEL, poolFirst, weaponOf, type GameMap, type Player, type Spot } from "@/lib/tft";
 import type { Side } from "@/lib/tactics";
 import { Avatar, ErrorBox, Skeleton, cx } from "@/components/ui";
 import { MapCard, MapNav, MapTag, SideToggle } from "@/components/maps";
@@ -76,6 +76,14 @@ export function Positions() {
             className="inline-flex min-h-11 items-center rounded-lg border border-brand px-3.5 font-semibold whitespace-nowrap transition-colors hover:bg-brand hover:text-[#111]"
           >
             Abrir na mesa tática
+          </motion.a>
+          <motion.a
+            href={`/admin#posicionamento-${m.id}-${side}`}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="inline-flex min-h-11 items-center rounded-lg border border-line px-3.5 font-semibold whitespace-nowrap transition-colors hover:border-brand hover:text-brand"
+          >
+            Editar no admin
           </motion.a>
         </div>
         <View m={m} side={side} P={P} hover={hover} setHover={setHover} vetoNote={vetoNote} />
@@ -172,7 +180,7 @@ function View({
               <Avatar p={P[x.p]} size={34} />
               <div>
                 <b className="block text-[17px] leading-tight">{P[x.p].name}</b>
-                <span className="block text-[15px] text-mute">{x.pos}</span>
+                <span className="block text-[15px] text-mute">{WEAPON_LABEL[weaponOf(P[x.p])] || ""}</span>
               </div>
             </motion.div>
           ))

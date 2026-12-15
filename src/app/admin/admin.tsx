@@ -173,9 +173,23 @@ export function Admin() {
 
   /* ---------- Abas ---------- */
   const hash = useHash();
-  const tab: Tab = (TABS as string[]).includes(hash) ? (hash as Tab) : "campeonatos";
+  const [hTab, hMap, hSide] = hash.split("-");
+  const tab: Tab = (TABS as string[]).includes(hTab) ? (hTab as Tab) : "campeonatos";
+  // Atalho do Posicionamento: #posicionamento-<mapa>-<lado> já abre o mapa e o lado.
+  const [seenHash, setSeenHash] = useState("");
+  if (hash !== seenHash) {
+    setSeenHash(hash);
+    if (hTab === "posicionamento" && hMap) {
+      setPosMap(hMap);
+      setPosSide(hSide === "tr" ? "tr" : "ct");
+    }
+  }
   useEffect(() => {
-    if (location.hash.slice(1) !== tab) history.replaceState(null, "", `#${tab}`);
+    const cur = location.hash.slice(1);
+    // Na primeira exibição a aba ainda não leu o endereço: não apaga uma aba válida que veio no link.
+    const t = cur.split("-")[0];
+    if ((TABS as string[]).includes(t) && t !== tab) return;
+    if (cur !== tab) history.replaceState(null, "", `#${tab}`);
   }, [tab]);
   const goTab = useCallback((t: Tab, focus = false) => {
     history.replaceState(null, "", `#${t}`);
@@ -312,7 +326,7 @@ export function Admin() {
         </motion.section>
       ) : auth && !isAdmin ? (
         <motion.section {...gateMotion} className="mt-4 rounded-xl border border-line bg-card p-4">
-          <p>Esta conta não é admin.</p>
+          <p>Você não tem permissão para mexer aqui.</p>
         </motion.section>
       ) : isAdmin && !show ? (
         <div className="grid gap-[18px] min-[861px]:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">

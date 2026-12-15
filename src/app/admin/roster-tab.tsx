@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { PLAYER_STATUS, type Player } from "@/lib/tft";
+import { PLAYER_STATUS, type Player, WEAPON_LABEL, weaponOf } from "@/lib/tft";
 import { Avatar, cx } from "@/components/ui";
 import {
   Btn,
@@ -29,6 +29,7 @@ import {
 } from "./shared";
 
 const STATUS_OPTIONS = Object.entries(PLAYER_STATUS);
+const WEAPON_OPTIONS = Object.entries(WEAPON_LABEL);
 
 export function RosterTab() {
   const { data, version, playerMode, setPlayerMode } = useAdmin();
@@ -122,6 +123,7 @@ function PlayerForm({ p }: { p: Player | null }) {
       name: val(f, "name"),
       aka: val(f, "aka"),
       role: val(f, "role"),
+      weapon: val(f, "weapon"),
       status: val(f, "status"),
       color: val(f, "color"),
       order: num(val(f, "order")) ?? players.length,
@@ -162,6 +164,10 @@ function PlayerForm({ p }: { p: Player | null }) {
         <div className={`${FIELD} ${COL[6]}`}>
           <span>Situação</span>
           <Seg name="status" label="Situação" options={STATUS_OPTIONS} defaultValue={p?.status || "titular"} />
+        </div>
+        <div className={`${FIELD} ${COL[4]}`}>
+          <span>Arma</span>
+          <Seg name="weapon" label="Arma" options={WEAPON_OPTIONS} defaultValue={p ? weaponOf(p) : "rifle"} />
         </div>
       </Group>
       <Group legend="Foto e cor">
