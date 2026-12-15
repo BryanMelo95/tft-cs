@@ -4,7 +4,8 @@ const TFT = (() => {
     ['index.html', 'Início'],
     ['posicionamento.html', 'Posicionamento'],
     ['campeonatos.html', 'Campeonatos'],
-    ['elenco.html', 'Elenco']
+    ['elenco.html', 'Elenco'],
+    ['registrar.html', 'Registrar']
   ];
 
   const MAP_STATUS = {

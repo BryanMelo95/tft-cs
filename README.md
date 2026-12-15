@@ -2,7 +2,15 @@
 
 Site do time: campeonatos, elenco e posicionamento por mapa.
 
-O site não tem login nem servidor. Todo o conteúdo vem dos arquivos da pasta `data/`. Para cadastrar ou mudar algo, edite o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.
+## Jeito fácil: página Registrar
+
+No site, abra **Registrar** e entre com a sua conta Google. No primeiro acesso o pedido vai para o admin (DON-) liberar. Liberado, dá para cadastrar campeonato, lançar os jogos (data, horário, adversário, mapa, placar, link e o que rolou) e atualizar o próprio FACEIT, Steam e foto. Salvou, aparece no site na hora.
+
+Elenco e campeonatos ficam no banco (Firebase). Os arquivos abaixo ficam como reserva: o site só usa os arquivos se o banco estiver vazio ou fora do ar. O veto e as posições dos mapas ainda são editados pelo arquivo.
+
+## Pelos arquivos
+
+Para mudar algo pelos arquivos, edite o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.
 
 | Quero mudar…                         | Arquivo                  |
 |--------------------------------------|--------------------------|
