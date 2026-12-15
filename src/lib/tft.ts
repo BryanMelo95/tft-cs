@@ -47,7 +47,7 @@ export type Tournament = {
   matches?: Match[];
 };
 
-export type Spot = { p: string; x: number; y: number; pos?: string; rotacao?: boolean };
+export type Spot = { p: string; x: number; y: number; pos?: string; rotacao?: boolean; weapon?: string };
 
 export type GameMap = {
   id: string;
@@ -94,6 +94,8 @@ export const PLAYER_STATUS: Record<string, string> = { titular: "Titular", reser
 export const WEAPON_LABEL: Record<string, string> = { rifle: "Rifle", awp: "AWP" };
 const WEAPON_DEFAULT: Record<string, string> = { don: "awp", ferked: "rifle", elvis: "rifle", zoio: "rifle", paradise: "rifle" };
 export const weaponOf = (p: Player) => p.weapon || WEAPON_DEFAULT[p.id] || "";
+// Arma no mapa: a escolhida no editor de posições (por mapa e lado); sem ela, a do Elenco.
+export const spotWeapon = (s: Spot, p: Player) => s.weapon || weaponOf(p);
 
 export const FORMAT_LABEL: Record<string, string> = { md1: "MD1", md3: "MD3", md5: "MD5" };
 

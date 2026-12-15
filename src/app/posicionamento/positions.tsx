@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useData } from "@/lib/use-data";
 import { setHash, useHash } from "@/lib/use-hash";
-import { WEAPON_LABEL, poolFirst, weaponOf, type GameMap, type Player, type Spot } from "@/lib/tft";
+import { WEAPON_LABEL, poolFirst, spotWeapon, type GameMap, type Player, type Spot } from "@/lib/tft";
+import { WeaponIcon } from "@/components/weapon";
 import type { Side } from "@/lib/tactics";
 import { Avatar, ErrorBox, Skeleton, cx } from "@/components/ui";
 import { MapCard, MapNav, MapTag, SideToggle } from "@/components/maps";
@@ -180,7 +181,10 @@ function View({
               <Avatar p={P[x.p]} size={34} />
               <div>
                 <b className="block text-[17px] leading-tight">{P[x.p].name}</b>
-                <span className="block text-[15px] text-mute">{WEAPON_LABEL[weaponOf(P[x.p])] || ""}</span>
+                <span className="flex items-center gap-1.5 text-[15px] text-mute">
+                  <WeaponIcon kind={spotWeapon(x, P[x.p])} />
+                  {WEAPON_LABEL[spotWeapon(x, P[x.p])] || ""}
+                </span>
               </div>
             </motion.div>
           ))

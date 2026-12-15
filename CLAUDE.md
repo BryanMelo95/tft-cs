@@ -64,7 +64,8 @@ Site do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicioname
 - A lousa é um componente só (`src/components/board/`: `engine.ts` motor do canvas, `board.tsx` tela com `mode="mesa" | "jogada"`). Endereços antigos: `/tatico` → `/mesa`; `/tatico?t=<id>` → `/livro/desenhar?t=<id>`.
 - Onde o texto abaixo disser "Mapa tático" ou `tatico.html`, leia "Mesa tática" (rabiscar) ou "tela de jogada" (salvar/editar), conforme essa divisão.
 
-- **Posicionamento** mostra abaixo do nome a **arma** do player (Rifle/AWP), não o texto da posição (pedido do capitão, 15/12/2026). Campo `weapon` do player, escolhido no Admin → Elenco ("Arma"); sem valor salvo vale o padrão em `src/lib/tft.ts` (DON- AWP; Kant, ElvisAplica, sbn-zoio, Paradiseg00d rifle). Botão "Editar no admin" abre `/admin#posicionamento-<mapa>-<lado>`.
+- **Posicionamento** mostra abaixo do nome a **arma** do player (Rifle/AWP, com símbolo; `src/components/weapon.tsx`), não o texto da posição (pedido do capitão, 15/12/2026). A arma é escolhida **por mapa e lado** no editor de posições do Admin (`weapon` em cada item de `ct`/`tr`); sem ela, vale a do player (Admin → Elenco, "Arma"), e sem essa, o padrão em `src/lib/tft.ts` (DON- AWP; Kant, ElvisAplica, sbn-zoio, Paradiseg00d rifle). No editor de posições saíram o texto da posição e a caixa "Rotação" (os valores antigos continuam guardados no banco). Botão "Editar no admin" abre `/admin#posicionamento-<mapa>-<lado>`.
+- **Avisos**: toda ação (salvar, excluir, erro, dica da lousa) mostra um aviso no **rodapé** da tela, nunca no topo — `toast()` de `src/components/toast.tsx` (pedido do capitão).
 - **Admin** tem atalho no topo do site ("Admin", visível para todos; quem não é o capitão vê "Você não tem permissão para mexer aqui." e o banco recusa qualquer gravação). O menu mostra uma barrinha correndo no item clicado enquanto a página carrega.
 
 ## Estrutura do código (Next.js, no ar desde 15/12/2026)

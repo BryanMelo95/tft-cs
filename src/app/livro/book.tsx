@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/components/toast";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useData } from "@/lib/use-data";
@@ -304,13 +306,11 @@ function TacticModal({
   // Excluir em dois toques: o primeiro arma, o segundo (em até 4 s) apaga. Só o admin consegue.
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  // Outra tática aberta: desarma e limpa o erro.
+  // Outra tática aberta: desarma.
   const [lastT, setLastT] = useState(t);
   if (lastT !== t) {
     setLastT(t);
     setArmed(false);
-    setErr("");
   }
   useEffect(() => {
     if (!armed) return;
@@ -321,15 +321,16 @@ function TacticModal({
     if (!t) return;
     if (!armed) return setArmed(true);
     setBusy(true);
-    setErr("");
     try {
       const fb = await import("@/lib/firebase");
       await fb.adminSession();
       await fb.deleteDoc(fb.doc(fb.db, "tactics", t.id));
       onDeleted(t.id);
+      toast(`Tática "${t.name}" excluída.`, "ok");
     } catch (e) {
       const x = e as { code?: string; message?: string };
-      setErr(x.code === "auth/popup-closed-by-user" ? "Login cancelado. Nada foi excluído." : x.message || "Não foi possível excluir.");
+      const m = x.code === "auth/popup-closed-by-user" ? "Login cancelado. Nada foi excluído." : x.message || "Não foi possível excluir.";
+      toast(m, "error");
       setArmed(false);
     } finally {
       setBusy(false);
@@ -388,7 +389,6 @@ function TacticModal({
                 ))}
               </div>
               {t.notes && <p className="whitespace-pre-line text-[#c9ced6]">{t.notes}</p>}
-              {err && <p className="rounded-lg bg-[#3a1512] px-3 py-2 text-sm text-[#ffb3ad]">{err}</p>}
               {!!uses(t).length && (
                 <div className="grid gap-1.5 text-[15px] text-[#d9dde3]">
                   <b className="font-display text-base tracking-[.05em] text-[#9aa4b1] uppercase">Na tática</b>

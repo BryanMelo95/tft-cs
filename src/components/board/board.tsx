@@ -7,6 +7,7 @@ import { useData } from "@/lib/use-data";
 import { poolFirst, readCollection, type GameMap } from "@/lib/tft";
 import { KIND, kindOf, parseBoard, sideOf, type Kind, type Side, type Tactic } from "@/lib/tactics";
 import { ErrorBox, cx } from "@/components/ui";
+import { toast } from "@/components/toast";
 import { MapCard, MapTag, SideToggle } from "@/components/maps";
 import { Engine, type Tool } from "./engine";
 import { COLORS, ICON, TOOLS } from "./icons";
@@ -32,17 +33,12 @@ export function Board({ mode }: { mode: "mesa" | "jogada" }) {
   const [tool, setToolState] = useState<Tool>("pen");
   const [color, setColorState] = useState(COLORS[0][0]);
   const [zoom, setZoom] = useState(1);
-  const [status, setStatus] = useState({ text: "", n: 0 });
   const [full, setFull] = useState(false);
   const [editing, setEditing] = useState<Tactic | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
 
-  const say = useCallback((text: string) => setStatus((x) => ({ text, n: x.n + 1 })), []);
-  useEffect(() => {
-    if (!status.text) return;
-    const t = setTimeout(() => setStatus((x) => ({ ...x, text: "" })), 3000);
-    return () => clearTimeout(t);
-  }, [status]);
+  // Avisos no rodapé da tela (components/toast).
+  const say = useCallback((text: string) => toast(text, "info"), []);
 
   const MAPS = s.status === "ready" ? poolFirst(s.data.maps.maps) : [];
   const cur = MAPS.find((m) => m.id === mapId);
@@ -104,7 +100,7 @@ export function Board({ mode }: { mode: "mesa" | "jogada" }) {
           engine.current?.apply(parseBoard(t));
           setEditing(t);
         })
-        .catch((err: Error) => say(err.message))
+        .catch((err: Error) => toast(err.message, "error"))
         .finally(() => history.replaceState(null, "", `${location.pathname}${location.hash}`));
   }, [s, open, say, mesa]);
 
@@ -279,9 +275,9 @@ export function Board({ mode }: { mode: "mesa" | "jogada" }) {
               onSaved={(t, msg) => {
                 setEditing(t);
                 setSaveOpen(false);
-                say(msg);
+                toast(msg, "ok");
               }}
-              onError={say}
+              onError={(m) => toast(m, "error")}
               collect={() => ({ map: mapId, side, board: JSON.stringify(engine.current?.boardData || {}) })}
             />
           )}
@@ -312,18 +308,6 @@ export function Board({ mode }: { mode: "mesa" | "jogada" }) {
             )}
           </AnimatePresence>
         </div>
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={status.n}
-            aria-live="polite"
-            className="min-h-[18px] text-[13px] text-[#8b939e]"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: status.text ? 1 : 0, y: 0 }}
-            exit={{ opacity: 0 }}
-          >
-            {status.text}
-          </motion.p>
-        </AnimatePresence>
       </div>
 
       {/* Ferramentas */}

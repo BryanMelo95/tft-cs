@@ -1,7 +1,9 @@
 "use client";
 
+import { toast } from "@/components/toast";
+
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import type { User } from "firebase/auth";
 import { useHash } from "@/lib/use-hash";
 import { byName, byOrder, safeUrl, type GameMap, type Player, type Tournament } from "@/lib/tft";
@@ -41,7 +43,6 @@ export function Admin() {
   const [ready, setReady] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [version, setVersion] = useState(0);
-  const [msg, setMsg] = useState({ text: "", err: false, n: 0 });
   const [busy, setBusy] = useState(false);
 
   const [curTour, setCurTour] = useState("");
@@ -54,12 +55,8 @@ export function Admin() {
   const [vetoDraft, setVetoDraft] = useState<Veto | null>(null);
 
   /* ---------- Mensagens ---------- */
-  const say = useCallback((text: string, isErr = false) => setMsg((m) => ({ text, err: isErr, n: m.n + 1 })), []);
-  useEffect(() => {
-    if (!msg.text || msg.err) return;
-    const t = setTimeout(() => setMsg((m) => ({ ...m, text: "" })), 5000);
-    return () => clearTimeout(t);
-  }, [msg]);
+  // Aviso no rodapé da tela (components/toast).
+  const say = useCallback((text: string, isErr = false) => toast(text, isErr ? "error" : "ok"), []);
   const oops = useCallback(
     (err: unknown) => {
       console.error(err);
@@ -293,25 +290,6 @@ export function Admin() {
             </div>
           )}
         </div>
-      </div>
-
-      <div role="status" aria-live="polite" className="sticky top-[calc(var(--head)+8px)] z-50">
-        <AnimatePresence>
-          {msg.text && (
-            <motion.p
-              key={msg.n}
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
-              className={cx(
-                "mt-3 rounded-[10px] border px-3.5 py-2.5 font-semibold shadow-[0_6px_18px_rgba(0,0,0,.35)]",
-                msg.err ? "border-loss bg-[#fde8e6] text-[#7a1610]" : "border-brand bg-card",
-              )}
-            >
-              {msg.text}
-            </motion.p>
-          )}
-        </AnimatePresence>
       </div>
 
       {/* Portão: sem login, conta sem admin ou banco fora do ar */}

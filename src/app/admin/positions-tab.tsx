@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { MAP_STATUS, inRotation, mapStatus, type GameMap, type Player, type Spot } from "@/lib/tft";
+import { MAP_STATUS, inRotation, mapStatus, type GameMap, type Player, type Spot, spotWeapon, weaponOf } from "@/lib/tft";
 import { Avatar, Tag, cx } from "@/components/ui";
 import { SideToggle } from "@/components/maps";
+import { WeaponPicker } from "@/components/weapon";
 import {
   Btn,
   COL,
@@ -161,7 +162,10 @@ function MapEditor({ id, dirty }: { id: string; dirty: boolean }) {
 
   const togglePlayer = (pid: string, on: boolean) =>
     edit((x) => {
-      if (on) sideSpots(x).push({ p: pid, x: 50, y: 50, pos: "" });
+      if (on) {
+        const pl = P(pid);
+        sideSpots(x).push({ p: pid, x: 50, y: 50, ...(pl ? { weapon: weaponOf(pl) } : {}) });
+      }
       else x[side] = sideSpots(x).filter((s) => s.p !== pid);
     });
 
@@ -177,11 +181,6 @@ function MapEditor({ id, dirty }: { id: string; dirty: boolean }) {
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget;
-    const missing = spots
-      .filter((s) => !String(s.pos || "").trim())
-      .map((s) => P(s.p)?.name)
-      .filter(Boolean);
-    if (missing.length) return say(`Escreva a posição de ${missing.join(", ")} no ${side.toUpperCase()}.`, true);
     const veto = { pick: val(f, "vpick"), open: val(f, "vopen"), ban: val(f, "vban") };
     run("save", async () => {
       const x = clone(d);
@@ -277,32 +276,12 @@ function MapEditor({ id, dirty }: { id: string; dirty: boolean }) {
                         exit={{ opacity: 0, height: 0 }}
                         className="grid gap-1.5 overflow-hidden"
                       >
-                        <input
-                          maxLength={60}
-                          value={s.pos || ""}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            editSpot(p.id, (sp) => (sp.pos = v));
-                          }}
-                          placeholder="Posição (ex.: B fixo)"
-                          aria-label={`Posição de ${p.name}`}
-                          className="min-h-10 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-[15px] text-ink outline-none focus:border-brand"
+                        <WeaponPicker
+                          group={p.id}
+                          label={`Arma de ${p.name}`}
+                          value={spotWeapon(s, p)}
+                          onChange={(v) => editSpot(p.id, (sp) => (sp.weapon = v))}
                         />
-                        <label className="flex min-h-7 cursor-pointer items-center gap-2 text-sm font-semibold text-mute">
-                          <input
-                            type="checkbox"
-                            checked={!!s.rotacao}
-                            onChange={(e) => {
-                              const on = e.target.checked;
-                              editSpot(p.id, (sp) => {
-                                if (on) sp.rotacao = true;
-                                else delete sp.rotacao;
-                              });
-                            }}
-                            className="size-[18px] accent-brand"
-                          />
-                          Rotação
-                        </label>
                       </motion.div>
                     )}
                   </AnimatePresence>
