@@ -2,9 +2,9 @@
 // o link é um <a> comum, sem a navegação do Next. Sai daqui quando a página é reescrita.
 export const PAGES = [
   { href: "/", label: "Início" },
-  { href: "/posicionamento", label: "Posicionamento", legacy: true },
+  { href: "/posicionamento", label: "Posicionamento" },
   { href: "/tatico", label: "Mapa tático", legacy: true },
-  { href: "/livro", label: "Livro tático", legacy: true },
+  { href: "/livro", label: "Livro tático" },
   { href: "/campeonatos", label: "Campeonatos" },
   { href: "/demos", label: "Demos", legacy: true },
   { href: "/elenco", label: "Elenco" },
