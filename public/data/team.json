@@ -6,7 +6,7 @@
    "links": {"faceit": "https://www.faceit.com/pt/players/D0N-", "steam": "https://steamcommunity.com/id/eohbraaia/"}},
   {"id": "paradise", "weapon": "rifle", "name": "Paradiseg00d", "role": "Star player", "color": "#3fbf6a", "status": "titular", "avatar": "assets/avatars/paradise.jpg",
    "links": {"faceit": "https://www.faceit.com/pt/players/Paradiseg00d", "steam": "https://steamcommunity.com/id/paradisefelipe/"}},
-  {"id": "ferked", "weapon": "awp", "name": "Kant", "aka": "FerKED", "role": "Star player", "color": "#a374f0", "status": "titular", "avatar": "assets/avatars/ferked.jpg",
+  {"id": "ferked", "weapon": "rifle", "name": "Kant", "aka": "FerKED", "role": "Star player", "color": "#a374f0", "status": "titular", "avatar": "assets/avatars/ferked.jpg",
    "links": {"faceit": "https://www.faceit.com/pt/players/FerKED/cs2", "steam": "https://steamcommunity.com/profiles/76561199241075742"}},
   {"id": "zoio", "weapon": "rifle", "name": "sbn-zoio", "role": "Entry", "color": "#f08a3c", "status": "titular", "avatar": "assets/avatars/zoio.jpg",
    "links": {"faceit": "https://www.faceit.com/pt/players/sbn-zoio", "steam": "https://steamcommunity.com/id/zo1oo/"}},
