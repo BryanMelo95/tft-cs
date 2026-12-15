@@ -61,4 +61,27 @@ th{font:700 17px "Barlow Condensed",sans-serif}
 .res{font-weight:700;color:#fff;border-radius:5px;padding:1px 8px}
 .res.v{background:var(--win)}.res.d{background:var(--loss)}.res.e{background:var(--mute)}
 
+/* Botão de três linhas: só aparece no celular */
+.burger{display:none;margin-inline-start:auto;width:44px;height:44px;border:1px solid #2c3138;border-radius:8px;background:transparent;padding:0;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.burger span{display:block;width:22px;height:2px;border-radius:2px;background:#f4f7fb;transition:transform .2s,opacity .2s}
+.open .burger{border-color:var(--brand)}
+.open .burger span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.open .burger span:nth-child(2){opacity:0}
+.open .burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+@media(max-width:700px){
+  .burger{display:flex}
+  .menu{display:none;width:100%;margin-inline-start:0;flex-direction:column;gap:2px;padding:6px 0 4px;overflow:visible}
+  .open .menu{display:flex}
+  .menu a{font-size:18px;padding:12px 14px;min-height:48px}
+  .menu a:not([aria-current]):hover{background:#1c2026}
+}
+
+/* Barras de rolagem na cor do time */
+*{scrollbar-width:thin;scrollbar-color:var(--brand) var(--line)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--line);border-radius:10px}
+::-webkit-scrollbar-thumb{background:var(--brand);border-radius:10px;border:2px solid var(--line)}
+::-webkit-scrollbar-thumb:hover{background:#ff7a26}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

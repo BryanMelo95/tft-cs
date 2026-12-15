@@ -10,9 +10,9 @@
   "lineup": ["don", "paradise", "ferked", "zoio", "elvis"],
   "notes": "",
   "matches": [
-   {"date": "2026-12-15", "time": "20:00", "opponent": "Artigo 288", "map": "", "us": null, "them": null, "link": "", "notes": ""},
-   {"date": "2026-12-17", "time": "21:00", "opponent": "ABC Carnes RHX", "map": "", "us": null, "them": null, "link": "", "notes": ""},
-   {"date": "2026-12-21", "time": "20:00", "opponent": "Z4NG3TSU Gaming", "map": "", "us": null, "them": null, "link": "", "notes": ""}
+   {"date": "2026-12-15", "time": "20:00", "opponent": "Artigo 288", "format": "md1", "maps": [], "link": "", "notes": "", "good": "", "bad": ""},
+   {"date": "2026-12-17", "time": "21:00", "opponent": "ABC Carnes RHX", "format": "md1", "maps": [], "link": "", "notes": "", "good": "", "bad": ""},
+   {"date": "2026-12-21", "time": "20:00", "opponent": "Z4NG3TSU Gaming", "format": "md1", "maps": [], "link": "", "notes": "", "good": "", "bad": ""}
   ]
  }
 ]

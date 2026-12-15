@@ -23,8 +23,17 @@
 .lineup{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .lineup span{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px 3px 4px}
 .lineup .dot{width:26px;height:26px;font-size:12px;border-width:2px}
-table{min-width:620px}
+table{min-width:720px}
 td small{display:block;color:var(--mute);font-size:14px;margin-top:2px;white-space:pre-line}
+.fmt{font:700 13px Barlow,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 7px;white-space:nowrap}
+.mp{display:block;white-space:nowrap}
+.mp b{font-weight:700}
+.score{font-weight:700;white-space:nowrap}
+b.v{color:var(--win)}b.d{color:var(--loss)}
+tr.has-extra td{border-bottom:0}
+tr.extra td{padding-top:0;color:var(--mute);font-size:14px}
+tr.extra p{margin:0 0 4px;white-space:pre-line}
+tr.extra b{color:var(--ink)}tr.extra b.v{color:var(--win)}tr.extra b.d{color:var(--loss)}
 .todo{color:var(--mute);font-size:14px}
 .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:22px}
 .pager button{min-width:44px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -52,7 +61,7 @@ td small{display:block;color:var(--mute);font-size:14px;margin-top:2px;white-spa
 <script src="assets/site.js"></script>
 <script>
 {
-const { TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, result, header, fail } = TFT;
+const { TOURNAMENT_STATUS, FORMAT_LABEL, esc, safeUrl, load, badge, dot, fmtDate, period, series, header, fail } = TFT;
 header();
 
 const PER_PAGE = 5;
@@ -61,23 +70,39 @@ const RESULT_LABEL = { v: 'V', d: 'D', e: 'E' };
 // Busca sem diferenciar maiúscula nem acento.
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Mapas do jogo: em MD1 só o nome; em MD3/MD5 cada mapa com o placar de rounds.
+const mapsCell = (s, mapName) => {
+  if (!s.maps.length || s.maps.every(m => !m.map)) return '<span class="todo">a definir</span>';
+  return s.maps.map(m => `<span class="mp">${m.map ? esc(mapName(m.map)) : 'a definir'}${s.fmt !== 'md1' && m.r
+    ? ` <b class="${m.r}">${m.us}–${m.them}</b>` : ''}</span>`).join('');
+};
+
 const matchRows = (matches, mapName) => [...matches]
   .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
   .map(x => {
-    const r = result(x.us, x.them);
+    const s = series(x);
     const link = safeUrl(x.link);
-    return `<tr>
+    const extra = [
+      x.notes ? `<p>${esc(x.notes)}</p>` : '',
+      x.good ? `<p><b class="v">Pontos positivos:</b> ${esc(x.good)}</p>` : '',
+      x.bad ? `<p><b class="d">A melhorar:</b> ${esc(x.bad)}</p>` : ''
+    ].join('');
+    const score = Number.isFinite(s.us)
+      ? `${s.us} × ${s.them}${s.r ? '' : '<small>em andamento</small>'}`
+      : '<span class="todo">a jogar</span>';
+    return `<tr${extra ? ' class="has-extra"' : ''}>
       <td>${x.date ? fmtDate(x.date) : ''}${x.time ? `<small>${esc(x.time)}</small>` : ''}</td>
-      <td>${esc(x.opponent)}${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</td>
-      <td>${x.map ? esc(mapName(x.map)) : '<span class="todo">a definir</span>'}</td>
-      <td>${r ? `${x.us} × ${x.them}` : '<span class="todo">a jogar</span>'}</td>
-      <td>${r ? `<span class="res ${r}">${RESULT_LABEL[r]}</span>` : ''}</td>
-      <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Partida</a>` : ''}</td>
-    </tr>`;
+      <td>${esc(x.opponent)}</td>
+      <td><span class="fmt">${FORMAT_LABEL[s.fmt]}</span></td>
+      <td>${mapsCell(s, mapName)}</td>
+      <td class="score">${score}</td>
+      <td>${s.r ? `<span class="res ${s.r}">${RESULT_LABEL[s.r]}</span>` : ''}</td>
+      <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Ver partida</a>` : ''}</td>
+    </tr>${extra ? `<tr class="extra"><td colspan="7">${extra}</td></tr>` : ''}`;
   }).join('');
 
 const record = matches => {
-  const rs = matches.map(x => result(x.us, x.them)).filter(Boolean);
+  const rs = matches.map(x => series(x).r).filter(Boolean);
   const n = k => rs.filter(r => r === k).length;
   return rs.length ? `${n('v')}V · ${n('d')}D${n('e') ? ` · ${n('e')}E` : ''}` : '';
 };
@@ -108,7 +133,7 @@ Promise.all([load('tournaments'), load('team'), load('maps')]).then(([tours, tea
       ${t.lineup?.length ? `<div class="lineup">${t.lineup.filter(id => P[id]).map(id => `<span>${dot(P[id], true)}${esc(P[id].name)}</span>`).join('')}</div>` : ''}
       ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
       ${matches.length
-        ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Adversário</th><th>Mapa</th><th>Placar</th><th>Resultado</th><th></th></tr></thead><tbody>${matchRows(matches, mapName)}</tbody></table></div>`
+        ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Adversário</th><th>Formato</th><th>Mapa</th><th>TFT × Adv.</th><th>Resultado</th><th>Link</th></tr></thead><tbody>${matchRows(matches, mapName)}</tbody></table></div>`
         : '<p class="note">Nenhuma partida registrada ainda.</p>'}
     </article>`;
   };

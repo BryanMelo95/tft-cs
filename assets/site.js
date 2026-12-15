@@ -54,15 +54,36 @@ const TFT = (() => {
   // Hoje em "AAAA-MM-DD", no fuso de quem está vendo.
   const today = () => new Date().toLocaleDateString('sv');
 
-  // Próximo jogo sem placar, de hoje em diante.
-  const nextMatch = t => (t.matches || [])
-    .filter(x => x.date >= today() && !Number.isFinite(x.us))
-    .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))[0];
-
   const result = (us, them) => {
     if (!Number.isFinite(us) || !Number.isFinite(them)) return null;
     return us > them ? 'v' : us < them ? 'd' : 'e';
   };
+
+  const FORMAT_LABEL = { md1: 'MD1', md3: 'MD3', md5: 'MD5' };
+
+  // Resultado de um jogo (série). Cada mapa tem o próprio placar de rounds.
+  // MD1: o placar é o do mapa. MD3/MD5: o placar é de mapas ganhos, e a série só
+  // tem resultado quando alguém fecha (2 em MD3, 3 em MD5).
+  // Aceita também o formato antigo, com "map", "us" e "them" direto no jogo.
+  const series = x => {
+    const fmt = FORMAT_LABEL[x.format] ? x.format : 'md1';
+    const raw = x.maps || ((x.map || Number.isFinite(x.us)) ? [{ map: x.map, us: x.us, them: x.them }] : []);
+    const maps = raw.map(m => ({ ...m, r: result(m.us, m.them) }));
+    const played = maps.filter(m => m.r);
+    if (fmt === 'md1') {
+      const m = played[0];
+      return { fmt, maps, us: m ? m.us : null, them: m ? m.them : null, r: m ? m.r : null };
+    }
+    const w = played.filter(m => m.r === 'v').length;
+    const l = played.filter(m => m.r === 'd').length;
+    const need = fmt === 'md5' ? 3 : 2;
+    return { fmt, maps, us: played.length ? w : null, them: played.length ? l : null, r: w >= need ? 'v' : l >= need ? 'd' : null };
+  };
+
+  // Próximo jogo ainda sem resultado, de hoje em diante.
+  const nextMatch = t => (t.matches || [])
+    .filter(x => x.date >= today() && !series(x).r)
+    .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))[0];
 
   const header = () => {
     const here = location.pathname.split('/').pop() || 'index.html';
@@ -70,9 +91,21 @@ const TFT = (() => {
     el.className = 'top';
     el.innerHTML = `<div class="wrap">
       <a class="logo" href="index.html"><img src="assets/tft.webp" alt="" width="44" height="44">TFT</a>
-      <nav class="menu" aria-label="Seções">${PAGES.map(([href, label]) =>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
+      <nav class="menu" id="menu" aria-label="Seções">${PAGES.map(([href, label]) =>
         `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     </div>`;
+
+    // No celular o menu fica atrás do botão de três linhas e abre na vertical.
+    const btn = el.querySelector('.burger');
+    const setOpen = open => {
+      el.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    };
+    btn.addEventListener('click', () => setOpen(!el.classList.contains('open')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('open')) { setOpen(false); btn.focus(); } });
+    document.addEventListener('click', e => { if (!el.contains(e.target)) setOpen(false); });
   };
 
   const fail = (el, err) => {
@@ -80,5 +113,5 @@ const TFT = (() => {
     el.innerHTML = `<p class="err">${esc(err.message)} Se você abriu o arquivo direto do computador, abra pelo endereço do site.</p>`;
   };
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, header, fail };
+  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail };
 })();

@@ -36,10 +36,12 @@ Em `data/tournaments.json`, adicione um bloco na lista:
 Dentro de `matches` do campeonato:
 
 ```json
-{ "date": "2026-12-15", "time": "20:00", "opponent": "Nome do adversário", "map": "anubis", "us": 13, "them": 9, "link": "https://link-da-partida", "notes": "O que rolou no jogo" }
+{ "date": "2026-12-15", "time": "20:00", "opponent": "Nome do adversário", "format": "md3",
+  "maps": [ {"map": "anubis", "us": 13, "them": 9}, {"map": "cache", "us": 10, "them": 13}, {"map": "dust2", "us": 13, "them": 7} ],
+  "link": "https://link-da-partida", "notes": "O que rolou", "good": "Pontos positivos", "bad": "O que melhorar" }
 ```
 
-`map` usa o id do mapa: `anubis`, `cache`, `dust2`, `inferno`, `ancient`, `nuke`, `mirage`. Vitória, derrota e a campanha são calculadas pelo placar. Jogo ainda não jogado fica com `"us": null, "them": null` e aparece como "a jogar"; a página inicial mostra o próximo. `notes` é opcional e aparece embaixo do adversário.
+`format` é `md1`, `md3` ou `md5`. Em `maps` vai um item por mapa jogado, com o placar de rounds (`us` = TFT, `them` = adversário). Em MD1 o placar do jogo é o do mapa; em MD3/MD5 é de mapas ganhos, e a série só tem resultado quando alguém fecha. Jogo ainda não jogado fica com `"maps": []` e aparece como "a jogar"; a página inicial mostra o próximo. `map` usa o id do mapa: `anubis`, `cache`, `dust2`, `inferno`, `ancient`, `nuke`, `mirage`. `link` é a sala da partida (FACEIT), com KD e estatísticas. `notes`, `good` e `bad` são opcionais e aparecem embaixo do jogo.
 
 O campeonato pode ter `"end"` (data final) e `"organizer"` (organização).
 

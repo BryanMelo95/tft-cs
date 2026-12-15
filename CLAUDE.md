@@ -9,7 +9,8 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Dados:
   - player: id, nome exibido, função, cor, status titular/reserva/coach, avatar, `order`, links FACEIT/Steam. Gamers Club saiu por decisão do capitão.
   - `data/maps.json`: veto (status pick/open/ban/insta por mapa) e posições de CT e TR no radar.
-  - campeonato: início, fim, organização, hub, line, notas e partidas com data, horário, adversário, mapa, placar (`null` = a jogar), link e nota.
+  - campeonato: início, fim, organização, hub, line, notas e partidas. Partida: data, horário, adversário, `format` (md1/md3/md5), `maps` [{map, us, them}] com placar de rounds por mapa, `link` da sala, `notes`, `good` (pontos positivos), `bad` (a melhorar). `TFT.series(x)` calcula placar e resultado da série (aceita o formato antigo map/us/them).
+- Menu: no celular (≤700px) vira botão de três linhas com lista vertical (fecha com Esc ou clique fora). Barras de rolagem na cor da marca.
 - Avatares em `assets/avatars/<id>.jpg`, baixados do XML público da Steam (`<perfil>/?xml=1`, campo `avatarFull`). `dot(p, true)` mostra a foto com borda na cor do player (usado em todas as páginas, radar incluído).
 - Cor da marca `--brand: #fc6000`, tirada do laranja do escudo (`assets/tft.webp`).
 - Início mostra só titulares na line e o próximo jogo do campeonato atual. Campeonatos tem busca, filtro por situação e paginação (5 por página).
@@ -24,5 +25,5 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Veto atual: pick Anubis e Cache; em aberto Dust2 e Inferno; ban Ancient e Nuke; Mirage insta-ban.
 
 ## Próximos passos combinados
-- Registrar os resultados da Gold Cup Season 9 conforme o capitão passar.
+- Registrar os resultados da Gold Cup Season 9 conforme o capitão passar (formato, mapas, placar por mapa, link, positivos e a melhorar).
 - Depois: seção de táticas/jogadas por mapa.

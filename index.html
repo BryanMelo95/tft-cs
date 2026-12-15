@@ -51,7 +51,7 @@
 <script src="assets/site.js"></script>
 <script>
 {
-const { TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, nextMatch, header, fail } = TFT;
+const { TOURNAMENT_STATUS, FORMAT_LABEL, esc, safeUrl, load, badge, dot, fmtDate, period, nextMatch, series, header, fail } = TFT;
 header();
 
 const nowEl = document.getElementById('now');
@@ -68,7 +68,7 @@ Promise.all([load('tournaments'), load('team')]).then(([tours, team]) => {
   nowEl.innerHTML = `<article class="card now">
     <h3>${esc(t.name)} ${badge(TOURNAMENT_STATUS, t.status)}</h3>
     <div class="facts">${period(t)}${t.organizer ? ` · ${esc(t.organizer)}` : ''}</div>
-    ${next ? `<p class="next">Próximo jogo: <b>TFT × ${esc(next.opponent)}</b> · ${fmtDate(next.date)}${next.time ? ` às ${esc(next.time)}` : ''}</p>` : ''}
+    ${next ? `<p class="next">Próximo jogo: <b>TFT × ${esc(next.opponent)}</b> · ${FORMAT_LABEL[series(next).fmt]} · ${fmtDate(next.date)}${next.time ? ` às ${esc(next.time)}` : ''}</p>` : ''}
     ${hub ? `<a class="btn" href="${esc(hub)}" target="_blank" rel="noopener">Abrir hub do campeonato</a>` : '<div class="links"><span>Link do hub a preencher</span></div>'}
   </article>`;
 }).catch(err => fail(nowEl, err));
