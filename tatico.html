@@ -26,6 +26,7 @@ main.board-page{padding:10px}
 .swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .sw{width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #2a2f36;background:var(--k);min-height:24px}
 .sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--brand)}
+.tools .hint{margin:0;font-size:12px;line-height:1.35;color:#8b939e}
 
 /* Barra de cima e lousa */
 .main{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -52,6 +53,7 @@ main.board-page{padding:10px}
   .tools .grp{flex:none;flex-direction:row;border-bottom:0;border-right:1px solid #2a2f36;padding:0 6px 0 0}
   .tool{width:62px;flex:none}
   .swatches{grid-template-columns:repeat(6,28px)}
+  .tools .hint{display:none}
 }
 </style>
 </head>
@@ -113,7 +115,8 @@ const toolsEl = document.getElementById('tools');
 toolsEl.innerHTML = `
   <div class="grp">${TOOLS.slice(0, 4).map(([id, k, l]) => `<button class="tool" type="button" data-tool="${id}" aria-pressed="false" title="${l} (${k})">${ICON[id]}<span>${l}</span><kbd>${k}</kbd></button>`).join('')}</div>
   <div class="grp">${TOOLS.slice(4).map(([id, k, l]) => `<button class="tool" type="button" data-tool="${id}" aria-pressed="false" title="${l} (${k})">${ICON[id]}<span>${l}</span><kbd>${k}</kbd></button>`).join('')}</div>
-  <div class="grp"><div class="swatches" role="group" aria-label="Cor do desenho">${COLORS.map(([c, l]) => `<button class="sw" type="button" data-color="${c}" style="--k:${c}" aria-label="${l}" aria-pressed="false"></button>`).join('')}</div></div>`;
+  <div class="grp"><div class="swatches" role="group" aria-label="Cor do desenho">${COLORS.map(([c, l]) => `<button class="sw" type="button" data-color="${c}" style="--k:${c}" aria-label="${l}" aria-pressed="false"></button>`).join('')}</div></div>
+  <p class="hint">Ctrl + arrastar move um jogador. Backspace apaga o último desenho.</p>`;
 
 const setTool = t => {
   tool = t;
@@ -150,9 +153,19 @@ const defaults = () => {
 };
 
 const save = () => { try { localStorage.setItem(key(), JSON.stringify(state)); } catch {} };
+// "basis" guarda de qual posicionamento as peças partiram. Se o posicionamento mudar no Admin,
+// as peças voltam para as posições novas; os desenhos continuam.
+const basis = () => JSON.stringify(defaults().players);
 const restore = () => {
-  try { const s = JSON.parse(localStorage.getItem(key()) || 'null'); if (s && Array.isArray(s.items)) return s; } catch {}
-  return defaults();
+  const b = basis();
+  try {
+    const s = JSON.parse(localStorage.getItem(key()) || 'null');
+    if (s && Array.isArray(s.items)) {
+      if (s.basis !== b) { s.players = defaults().players; s.basis = b; }
+      return s;
+    }
+  } catch {}
+  return { ...defaults(), basis: b };
 };
 const snapshot = () => { undoStack.push(JSON.stringify(state)); if (undoStack.length > 60) undoStack.shift(); };
 const undo = () => {
@@ -321,14 +334,20 @@ board.addEventListener('pointerdown', e => {
   board.setPointerCapture(e.pointerId);
   const pt = pos(e);
   if (tool === 'erase') { snapshot(); drag = { erasing: true, removed: 0 }; eraseAt(pt); return; }
-  const piece = hitPiece(pt);
+  // Mover peça: Ctrl + arrastar em cima dela (ou a ferramenta Mover). Sem Ctrl, a caneta desenha por cima.
+  const piece = (e.ctrlKey || e.metaKey || tool === 'move') ? hitPiece(pt) : null;
   if (piece) { snapshot(); drag = { piece, dx: piece.x - pt[0], dy: piece.y - pt[1] }; board.classList.add('grabbing'); return; }
+  if (tool === 'move') return;
   if (tool === 'pen') { snapshot(); const it = { type: 'stroke', color, pts: [pt] }; state.items.push(it); drag = { stroke: it }; draw(); return; }
   if (tool === 'arrow') { snapshot(); const it = { type: 'arrow', color, a: pt, b: pt }; state.items.push(it); drag = { arrow: it }; return; }
   if (UTILS.includes(tool)) { snapshot(); state.items.push({ type: 'util', kind: tool, x: clamp(pt[0]), y: clamp(pt[1]) }); save(); draw(); }
 });
 board.addEventListener('pointermove', e => {
-  if (!drag) return;
+  if (!drag) {
+    // Com Ctrl em cima de uma peça, o cursor mostra que ela pode ser arrastada.
+    if (state) board.classList.toggle('grab', tool === 'move' || ((e.ctrlKey || e.metaKey) && !!hitPiece(pos(e))));
+    return;
+  }
   const pt = pos(e);
   if (drag.piece) { drag.piece.x = clamp(pt[0] + drag.dx); drag.piece.y = clamp(pt[1] + drag.dy); }
   else if (drag.stroke) { const last = drag.stroke.pts[drag.stroke.pts.length - 1]; if (dist(last, pt) > 0.003) drag.stroke.pts.push(pt.map(v => +v.toFixed(4))); }
@@ -398,6 +417,7 @@ const mapTabs = document.getElementById('maptabs');
 function open(id, sd) {
   mapId = id; side = sd; undoStack = [];
   state = restore();
+  save();
   mapTabs.querySelectorAll('[data-map]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.map === id)));
   document.querySelectorAll('.side [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === sd)));
   history.replaceState(null, '', `#${id}-${sd}`);

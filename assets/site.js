@@ -31,7 +31,7 @@ const TFT = (() => {
   // sem baixar o SDK. Banco vazio ou fora do ar: o site usa data/*.json, que ficam de reserva.
   const DB_URL = 'https://firestore.googleapis.com/v1/projects/tft-cs/databases/(default)/documents/';
   const DB_KEY = 'AIzaSyCxVPw2HdXgZ6tNOv9EEvyMhbkpSThgR3I';
-  const FROM_DB = { team: 'players', tournaments: 'tournaments' };
+  const FROM_DB = { team: 'players', tournaments: 'tournaments', maps: 'maps' };
 
   // Converte o formato tipado da API REST ({stringValue: "x"}) em valores comuns.
   const fsValue = v => {
@@ -58,7 +58,14 @@ const TFT = (() => {
       const rows = ((await res.json()).documents || [])
         .map(d => ({ id: d.name.split('/').pop(), ...fsFields(d.fields || {}) }));
       if (!rows.length) return null;
-      return name === 'team' ? { name: 'TFT', tagline: 'Tá Faltando Treino', players: rows.sort(byOrder) } : rows;
+      if (name === 'team') return { name: 'TFT', tagline: 'Tá Faltando Treino', players: rows.sort(byOrder) };
+      if (name === 'maps') {
+        // Cada mapa é um documento; as observações do veto ficam no documento "_veto".
+        const veto = rows.find(r => r.id === '_veto') || {};
+        const maps = rows.filter(r => r.id !== '_veto').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+        return maps.length ? { veto_notes: { pick: veto.pick || '', open: veto.open || '', ban: veto.ban || '' }, maps } : null;
+      }
+      return rows;
     } finally { clearTimeout(timer); }
   };
 

@@ -112,6 +112,28 @@ label.f,.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight
 @media(max-width:640px){.game{grid-template-columns:1fr auto}.game .when{grid-column:1/-1}.game .act{grid-column:1/-1}}
 .empty{padding:22px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
 
+/* Posicionamento */
+.posgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
+@media(max-width:1100px){.posgrid{grid-template-columns:1fr}}
+.radar-ed{position:relative;aspect-ratio:1;max-width:620px;width:100%;border-radius:12px;overflow:hidden;background:var(--radar);touch-action:none;user-select:none}
+.radar-ed img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.radar-ed .sp{position:absolute;transform:translate(-50%,-50%);font:700 12px Barlow,sans-serif;color:#fff;border-radius:5px;padding:1px 6px}
+.radar-ed .sp.ct{background:var(--ct)}.radar-ed .sp.tr{background:var(--tr)}
+.pmk{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:grab;touch-action:none}
+.pmk .dot{width:32px;height:32px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.pmk span{font:600 12px Barlow,sans-serif;color:#fff;background:rgba(10,12,15,.85);border-radius:5px;padding:0 6px;white-space:nowrap}
+.pmk.rot .dot{outline:2px dashed #f2c623;outline-offset:3px}
+.pmk.drag{cursor:grabbing;z-index:5}.pmk.drag .dot{transform:scale(1.2)}
+.plist{display:grid;gap:6px}
+.prow{display:grid;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.prow.on{border-color:var(--brand)}
+.prow .pos{font:15px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:100%}
+.prow .pos:focus{border-color:var(--brand);outline:none}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);cursor:pointer;min-height:36px}
+.chk .dot{width:28px;height:28px}
+.chk input{width:18px;height:18px;accent-color:var(--brand)}
+.chk.small{font-size:14px;color:var(--mute);min-height:28px}
+
 /* Elenco */
 .avatar-prev{display:flex;align-items:center;gap:12px}
 .avatar-prev .dot{width:56px;height:56px;font-size:24px}
@@ -133,10 +155,12 @@ label.f,.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight
       <button role="tab" id="t-campeonatos" aria-controls="p-campeonatos" data-tab="campeonatos">Campeonatos<span class="count" id="n-campeonatos"></span></button>
       <button role="tab" id="t-jogos" aria-controls="p-jogos" data-tab="jogos">Jogos<span class="count" id="n-jogos"></span></button>
       <button role="tab" id="t-elenco" aria-controls="p-elenco" data-tab="elenco">Elenco<span class="count" id="n-elenco"></span></button>
+      <button role="tab" id="t-posicionamento" aria-controls="p-posicionamento" data-tab="posicionamento">Posicionamento<span class="count" id="n-posicionamento"></span></button>
     </div>
     <section role="tabpanel" id="p-campeonatos" aria-labelledby="t-campeonatos"></section>
     <section role="tabpanel" id="p-jogos" aria-labelledby="t-jogos" hidden></section>
     <section role="tabpanel" id="p-elenco" aria-labelledby="t-elenco" hidden></section>
+    <section role="tabpanel" id="p-posicionamento" aria-labelledby="t-posicionamento" hidden></section>
   </div>
 </main>
 <script src="assets/site.js"></script>
@@ -166,6 +190,9 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction } 
 
 let user = null, isAdmin = false;
 let tours = [], players = [], maps = [];
+let mapsInDb = false, vetoNotes = { pick: '', open: '', ban: '' };
+let posMap = '', posSide = 'ct';
+const drafts = {};          // rascunho por mapa, enquanto não salva
 let tab = 'campeonatos';
 let curTour = '';         // campeonato escolhido
 let tourNew = false;      // criando campeonato
@@ -233,7 +260,7 @@ fb.onAuth(async u => {
 });
 
 /* ---------- Abas ---------- */
-const TABS = ['campeonatos', 'jogos', 'elenco'];
+const TABS = ['campeonatos', 'jogos', 'elenco', 'posicionamento'];
 const setTab = (t, focus = false) => {
   tab = TABS.includes(t) ? t : 'campeonatos';
   TABS.forEach(k => {
@@ -259,13 +286,21 @@ addEventListener('hashchange', () => setTab(location.hash.slice(1)));
 /* ---------- Dados ---------- */
 const reload = async () => {
   try {
-    const [t, p, mp] = await Promise.all([
-      readAll('tournaments'), readAll('players'),
-      fetch('data/maps.json', { cache: 'no-cache' }).then(r => r.json())
-    ]);
+    const [t, p, mDb] = await Promise.all([readAll('tournaments'), readAll('players'), readAll('maps')]);
     tours = t.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     players = p.sort(byOrder);
-    maps = mp.maps || [];
+    // Mapas: do banco; enquanto não forem importados, do arquivo data/maps.json.
+    const dbMaps = mDb.filter(x => x.id !== '_veto').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+    mapsInDb = dbMaps.length > 0;
+    if (mapsInDb) {
+      maps = dbMaps;
+      const v = mDb.find(x => x.id === '_veto') || {};
+      vetoNotes = { pick: v.pick || '', open: v.open || '', ban: v.ban || '' };
+    } else {
+      const file = await fetch('data/maps.json', { cache: 'no-cache' }).then(r => r.json());
+      maps = file.maps || [];
+      vetoNotes = { pick: '', open: '', ban: '', ...(file.veto_notes || {}) };
+    }
     if (!tours.some(x => x.id === curTour)) curTour = tours[0]?.id || '';
     if (!tours.length) tourNew = true;
   } catch (err) { oops(err); }
@@ -274,7 +309,8 @@ const reload = async () => {
 
 const tour = () => tours.find(t => t.id === curTour);
 const renderAll = () => {
-  renderImport(); renderTours(); renderGames(); renderTeam();
+  renderImport(); renderTours(); renderGames(); renderTeam(); renderPos();
+  $('n-posicionamento').textContent = maps.length || '';
   $('n-campeonatos').textContent = tours.length || '';
   $('n-jogos').textContent = tour()?.matches?.length || '';
   $('n-elenco').textContent = players.length || '';
@@ -536,6 +572,146 @@ const renderGames = () => {
     });
   };
 };
+
+/* ---------- Posicionamento ---------- */
+const VETO = [['pick', 'Pick — jogamos bem'], ['open', 'Em aberto'], ['ban', 'Ban'], ['insta', 'Insta-ban']];
+const clone = o => JSON.parse(JSON.stringify(o));
+const draftOf = id => (drafts[id] ||= clone(maps.find(m => m.id === id)));
+const isDirty = id => drafts[id] && JSON.stringify(drafts[id]) !== JSON.stringify(maps.find(m => m.id === id));
+
+const renderPos = () => {
+  const el = $('p-posicionamento');
+  if (!maps.length) { el.innerHTML = '<p class="empty">Nenhum mapa encontrado.</p>'; return; }
+  if (!mapsInDb) {
+    el.innerHTML = `<section class="card"><h2>Trazer os mapas para o banco</h2>
+      <p>O veto e as posições ainda estão no arquivo do site. Isto copia os ${maps.length} mapas para o banco; depois disso, tudo é editado por aqui.</p>
+      <button class="b main" type="button" id="importMaps">Importar mapas</button></section>`;
+    $('importMaps').onclick = e => busy(e.target, async () => {
+      const b = writeBatch(db);
+      maps.forEach((m, i) => { const { id, ...rest } = m; b.set(doc(db, 'maps', id), { ...rest, order: i }); });
+      b.set(doc(db, 'maps', '_veto'), vetoNotes);
+      await b.commit();
+      say('Mapas importados. Agora é só editar.');
+      await reload();
+    });
+    return;
+  }
+  if (!maps.some(m => m.id === posMap)) posMap = maps[0].id;
+  const d = draftOf(posMap);
+  const spots = d[posSide] || (d[posSide] = []);
+  const inMap = id => spots.find(s => s.p === id);
+
+  el.innerHTML = `<div class="split">
+    <div class="side">
+      ${maps.map(m => `<button class="item" type="button" data-map="${esc(m.id)}" aria-current="${m.id === posMap}">
+        <span class="grow"><b>${esc(m.name)}${isDirty(m.id) ? ' <span class="hint">· não salvo</span>' : ''}</b><small>${esc((VETO.find(v => v[0] === (drafts[m.id] || m).status) || [])[1] || '')}</small></span>
+        ${TFT.badge(TFT.MAP_STATUS, (drafts[m.id] || m).status)}
+      </button>`).join('')}
+    </div>
+    <form class="editor" id="posform">
+      <h2>${esc(d.name)}</h2>
+      <p class="sub">Arraste os jogadores no radar. A página Posicionamento e o Mapa tático usam o que for salvo aqui.</p>
+      <fieldset class="g"><legend>Veto</legend>
+        <div class="f c6">${seg('status', VETO, d.status)}</div>
+      </fieldset>
+      <fieldset class="g"><legend>Posições</legend>
+        <div class="f c6">${seg('side', [['ct', 'CT'], ['tr', 'TR']], posSide)}</div>
+        <div class="c6 posgrid">
+          <div class="radar-ed" id="radar">
+            <img src="assets/radars/${esc(d.id)}.webp" alt="" draggable="false">
+            ${(d.tags || []).map(t => `<b class="sp ${esc(t.side)}" style="left:${+t.x}%;top:${+t.y}%">${esc(t.side.toUpperCase())}</b>`).join('')}
+            ${spots.filter(s => P_(s.p)).map(s => `<div class="pmk${s.rotacao ? ' rot' : ''}" data-p="${esc(s.p)}" style="left:${+s.x}%;top:${+s.y}%" title="Arraste para mudar a posição">${dot(P_(s.p), true)}<span>${esc(P_(s.p).name)}</span></div>`).join('')}
+          </div>
+          <div class="plist">
+            ${players.map(p => { const s = inMap(p.id); return `<div class="prow${s ? ' on' : ''}" data-p="${esc(p.id)}">
+              <label class="chk"><input type="checkbox" data-k="in"${s ? ' checked' : ''}> ${dot(p, true)}<b>${esc(p.name)}</b></label>
+              ${s ? `<input class="pos" data-k="pos" maxlength="60" value="${esc(s.pos)}" placeholder="Posição (ex.: B fixo)" aria-label="Posição de ${esc(p.name)}">
+              <label class="chk small"><input type="checkbox" data-k="rot"${s.rotacao ? ' checked' : ''}> Rotação</label>` : ''}
+            </div>`; }).join('')}
+          </div>
+        </div>
+        <label class="f c6">Observação deste lado<textarea name="note" maxlength="600">${esc(d['note_' + posSide] || '')}</textarea></label>
+      </fieldset>
+      <fieldset class="g"><legend>Observações do veto (valem para todos os mapas)</legend>
+        <label class="f c2">Pick<input name="vpick" maxlength="200" value="${esc(vetoNotes.pick)}"></label>
+        <label class="f c2">Em aberto<input name="vopen" maxlength="200" value="${esc(vetoNotes.open)}"></label>
+        <label class="f c2">Ban<input name="vban" maxlength="200" value="${esc(vetoNotes.ban)}"></label>
+      </fieldset>
+      <div class="actions">
+        <button class="b main" type="submit">Salvar ${esc(d.name)}</button>
+        <button class="b" type="button" id="posundo"${isDirty(posMap) ? '' : ' disabled'}>Descartar alterações</button>
+      </div>
+    </form>
+  </div>`;
+
+  const f = $('posform');
+  el.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { posMap = b.dataset.map; renderPos(); });
+  f.querySelectorAll('input[name=status]').forEach(r => r.onchange = () => { d.status = r.value; renderPos(); });
+  f.querySelectorAll('input[name=side]').forEach(r => r.onchange = () => { posSide = r.value; renderPos(); });
+  f.elements.note.oninput = e => { d['note_' + posSide] = e.target.value; };
+
+  // Lista: entra/sai do mapa, texto da posição e rotação.
+  f.querySelector('.plist').addEventListener('change', e => {
+    const row = e.target.closest('[data-p]'); if (!row) return;
+    const id = row.dataset.p, k = e.target.dataset.k;
+    if (k === 'in') {
+      if (e.target.checked) spots.push({ p: id, x: 50, y: 50, pos: '' });
+      else d[posSide] = spots.filter(s => s.p !== id);
+      renderPos();
+    } else if (k === 'rot') {
+      const s = inMap(id); if (s) { if (e.target.checked) s.rotacao = true; else delete s.rotacao; renderPos(); }
+    }
+  });
+  f.querySelector('.plist').addEventListener('input', e => {
+    if (e.target.dataset.k !== 'pos') return;
+    const s = inMap(e.target.closest('[data-p]').dataset.p); if (s) s.pos = e.target.value;
+  });
+
+  // Arrastar no radar.
+  const radar = $('radar');
+  let dragEl = null;
+  radar.addEventListener('pointerdown', e => {
+    dragEl = e.target.closest('.pmk'); if (!dragEl) return;
+    e.preventDefault(); dragEl.setPointerCapture(e.pointerId); dragEl.classList.add('drag');
+  });
+  radar.addEventListener('pointermove', e => {
+    if (!dragEl) return;
+    const r = radar.getBoundingClientRect();
+    const x = Math.min(98, Math.max(2, ((e.clientX - r.left) / r.width) * 100));
+    const y = Math.min(98, Math.max(2, ((e.clientY - r.top) / r.height) * 100));
+    dragEl.style.left = `${x}%`; dragEl.style.top = `${y}%`;
+    const s = inMap(dragEl.dataset.p); if (s) { s.x = Math.round(x * 10) / 10; s.y = Math.round(y * 10) / 10; }
+  });
+  const stop = () => { if (dragEl) { dragEl.classList.remove('drag'); dragEl = null; renderPosList(); } };
+  radar.addEventListener('pointerup', stop);
+  radar.addEventListener('pointercancel', stop);
+  // Só atualiza a marcação de "não salvo" sem redesenhar o radar.
+  const renderPosList = () => {
+    const b = el.querySelector(`[data-map="${posMap}"] b`);
+    if (b && isDirty(posMap) && !b.querySelector('.hint')) b.insertAdjacentHTML('beforeend', ' <span class="hint">· não salvo</span>');
+    $('posundo').disabled = !isDirty(posMap);
+  };
+
+  $('posundo').onclick = () => { delete drafts[posMap]; renderPos(); say('Alterações descartadas.'); };
+
+  f.onsubmit = e => {
+    e.preventDefault();
+    const missing = spots.filter(s => !String(s.pos || '').trim()).map(s => P_(s.p)?.name).filter(Boolean);
+    if (missing.length) { say(`Escreva a posição de ${missing.join(', ')} no ${posSide.toUpperCase()}.`, true); return; }
+    const veto = { pick: val(f, 'vpick'), open: val(f, 'vopen'), ban: val(f, 'vban') };
+    busy(e.submitter, async () => {
+      const { id, ...rest } = d;
+      const b = writeBatch(db);
+      b.set(doc(db, 'maps', id), rest);
+      b.set(doc(db, 'maps', '_veto'), veto);
+      await b.commit();
+      delete drafts[id];
+      say(`${d.name} salvo. O site e o mapa tático já usam as posições novas.`);
+      await reload();
+    });
+  };
+};
+const P_ = id => players.find(p => p.id === id);
 
 /* ---------- Elenco ---------- */
 const renderTeam = () => {

@@ -8,16 +8,24 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-.veto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.vg{border-radius:10px;padding:10px 14px;background:var(--card);border-top:4px solid var(--k)}
-.vg b{display:block;font-size:15px;color:var(--mute)}
-.vg span{font:700 22px "Barlow Condensed",sans-serif}
-.vg small{display:block;font-size:13px;color:var(--mute)}
-.tabs{position:sticky;top:var(--head);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:20px}
-.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px}
-.tabs button{flex:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px}
-.tabs button[aria-selected=true]{background:var(--brand);color:#111;border-color:var(--brand)}
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+main.wrap{padding-top:18px}
+.pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+
+/* Coluna dos mapas, agrupada pelo veto */
+.maps{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:14px}
+.grp h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 6px;color:var(--mute)}
+.grp h2::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--k)}
+.grp small{display:block;color:var(--mute);font-size:13px;margin:4px 2px 0}
+.mapbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;margin-bottom:4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;text-align:left;box-shadow:inset 3px 0 0 var(--k)}
+.mapbtn:hover{border-color:var(--brand)}
+.mapbtn[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
+.mapbtn .st{font-size:12px}
+.sumbtn{border-top:1px solid var(--line);padding-top:14px}
+.sumbtn .mapbtn{box-shadow:none;justify-content:flex-start}
+
+/* Mapa aberto */
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.head h2{font-size:clamp(30px,3vw,40px)}
 .head .st{font-size:15px;padding:3px 10px}
 .sides{display:inline-flex;margin-inline-start:auto;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 .sides button{min-height:44px;min-width:76px;border:0;background:var(--card);color:var(--ink);padding:0 18px}
@@ -25,46 +33,50 @@
 .sides button[aria-pressed=true].tr{background:var(--tr);color:#fff}
 .to-tatico{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brand);color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
 .to-tatico:hover{background:var(--brand);color:#111}
-.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.view{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start}
 .list{display:grid;gap:8px;align-content:start}
-.radar{position:relative;aspect-ratio:1;background:var(--radar);border-radius:14px;overflow:hidden;align-self:start}
+.radar{position:relative;aspect-ratio:1;max-height:calc(100vh - var(--head) - 110px);background:var(--radar);border-radius:14px;overflow:hidden}
 .radar>img{position:absolute;inset:0;width:100%;height:100%}
 .mk{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
-.mk .dot{width:36px;height:36px;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.mk .dot{width:34px;height:34px;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .mk .lb{font:600 13px Barlow,sans-serif;color:#fff;background:rgba(10,12,15,.85);border-radius:5px;padding:0 6px;white-space:nowrap}
 .mk.rot .dot{outline:2px dashed #f2c623;outline-offset:4px}
-.mk.rot .lb::after{content:' ⟳ rotação'}
 .on .dot{transform:scale(1.25)}
 .tag{position:absolute;font:700 13px Barlow,sans-serif;color:#fff;border-radius:5px;padding:1px 7px;transform:translate(-50%,-50%)}
 .tag.ct{background:var(--ct)}.tag.tr{background:var(--tr)}
-#sum table{min-width:820px}
-#sum th .st{font:600 12px Barlow,sans-serif;margin-left:4px;vertical-align:middle}
-#sum td:first-child{white-space:nowrap;font-weight:600}
-#sum td:first-child .dot{display:inline-grid;width:28px;height:28px;font-size:13px;margin-right:6px;vertical-align:middle;border-width:2px}
-#sum td i{font-style:normal;font-size:12px;font-weight:600;color:#fff;border-radius:4px;padding:0 5px;margin-right:5px}
-#sum td i.ct{background:var(--ct)}#sum td i.tr{background:var(--tr)}
-#sum td p{margin:0 0 4px}
+.row .rot{color:#f2c623;font-size:13px;font-weight:600}
+
+/* Resumo em formato de planilha */
+.sheet{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:calc(100vh - var(--head) - 120px)}
+.sheet table{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:15px}
+.sheet th,.sheet td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+.sheet thead th{position:sticky;top:0;z-index:2;background:var(--card);font:700 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.sheet thead th .st{font:600 11px Barlow,sans-serif;margin-left:6px;vertical-align:middle}
+.sheet tbody th{position:sticky;left:0;z-index:1;background:var(--card);white-space:nowrap;font-weight:600}
+.sheet thead th:first-child{left:0;z-index:3}
+.sheet tbody tr:nth-child(even) td{background:light-dark(#f7f8fa,#14171b)}
+.sheet tbody th .dot{display:inline-grid;width:28px;height:28px;font-size:13px;margin-right:8px;vertical-align:middle;border-width:2px}
+.sheet td p{margin:0 0 4px;white-space:nowrap}
+.sheet td i{font-style:normal;font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;margin-right:6px}
+.sheet td i.ct{background:var(--ct)}.sheet td i.tr{background:var(--tr)}
+.sheet td .none{color:var(--mute)}
+
+@media(max-width:1100px){.view{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .pgrid{grid-template-columns:1fr}
+  .maps{position:static;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;gap:12px}
+  .grp{min-width:160px}
+}
 </style>
 </head>
 <body>
 <header id="top"></header>
-
-<div class="wrap" style="padding-top:26px">
-  <h1>Posicionamento</h1>
-  <p class="mute">Posições default de CT e TR em cada mapa.</p>
-  <div class="veto" id="veto"></div>
-</div>
-
-<nav class="tabs" aria-label="Mapas"><div class="wrap" role="tablist" id="tabs"></div></nav>
-
 <main class="wrap">
-  <div id="map" role="tabpanel"></div>
-  <section id="sum">
-    <h2>Resumo das posições</h2>
-    <div class="scroll" style="margin-top:14px"><table id="sum-table"></table></div>
-    <p class="note">Marcações no radar são aproximadas.</p>
-  </section>
+  <h1 class="sr-only">Posicionamento</h1>
+  <div class="pgrid">
+    <nav class="maps" id="maps" aria-label="Mapas"></nav>
+    <section id="view" aria-live="polite"></section>
+  </div>
 </main>
 
 <script src="assets/site.js"></script>
@@ -73,10 +85,10 @@
 const { MAP_STATUS, esc, load, badge, dot, header, fail } = TFT;
 header();
 
-const VETO_GROUPS = [
-  { key: 'pick', title: 'Pick — jogamos bem', k: 'var(--pick)', statuses: ['pick'] },
+const GROUPS = [
+  { key: 'pick', title: 'Jogamos bem', k: 'var(--pick)', statuses: ['pick'] },
   { key: 'open', title: 'Em aberto', k: 'var(--open)', statuses: ['open'] },
-  { key: 'ban', title: 'Ban — não podemos deixar cair', k: 'var(--ban)', statuses: ['insta', 'ban'] }
+  { key: 'ban', title: 'Não jogamos', k: 'var(--ban)', statuses: ['ban', 'insta'] }
 ];
 
 const start = ({ team, data }) => {
@@ -84,76 +96,87 @@ const start = ({ team, data }) => {
   const ORDER = team.players.map(p => p.id);
   const MAPS = data.maps;
   const byId = id => MAPS.find(m => m.id === id);
-  const sideNote = (m, side) => m['note_' + side];
-
-  document.getElementById('veto').innerHTML = VETO_GROUPS.map(g => {
-    const maps = MAPS.filter(m => g.statuses.includes(m.status));
-    const note = data.veto_notes?.[g.key];
-    return `<div class="vg" style="--k:${g.k}"><b>${esc(g.title)}</b><span>${maps.map(m => esc(m.name)).join(' · ') || '—'}</span>${note ? `<small>${esc(note)}</small>` : ''}</div>`;
-  }).join('');
-
-  const tabs = document.getElementById('tabs');
-  tabs.innerHTML = MAPS.map(m => `<button role="tab" id="tab-${esc(m.id)}" data-id="${esc(m.id)}" aria-selected="false">${esc(m.name)}${badge(MAP_STATUS, m.status)}</button>`).join('');
-
-  const panel = document.getElementById('map');
+  const nav = document.getElementById('maps');
+  const view = document.getElementById('view');
   let side = 'ct';
 
-  const render = m => {
-    const spots = m[side].filter(s => P[s.p]);
-    const note = sideNote(m, side);
-    panel.setAttribute('aria-labelledby', 'tab-' + m.id);
-    panel.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${badge(MAP_STATUS, m.status)}
+  nav.innerHTML = GROUPS.map(g => {
+    const list = MAPS.filter(m => g.statuses.includes(m.status));
+    if (!list.length) return '';
+    const note = data.veto_notes?.[g.key];
+    return `<div class="grp" style="--k:${g.k}"><h2>${esc(g.title)}</h2>
+      ${list.map(m => `<button class="mapbtn" type="button" role="tab" data-id="${esc(m.id)}" aria-selected="false" style="--k:${g.k}">${esc(m.name)}${m.status === 'insta' ? badge(MAP_STATUS, 'insta') : ''}</button>`).join('')}
+      ${note ? `<small>${esc(note)}</small>` : ''}</div>`;
+  }).join('') + `<div class="sumbtn"><button class="mapbtn" type="button" role="tab" data-id="resumo" aria-selected="false">Resumo das posições</button></div>`;
+
+  const renderMap = m => {
+    const spots = (m[side] || []).filter(s => P[s.p]);
+    const note = m['note_' + side];
+    view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${badge(MAP_STATUS, m.status)}
       <div class="sides" role="group" aria-label="Lado">
-        <button class="ct" data-side="ct" aria-pressed="${side === 'ct'}">CT</button>
-        <button class="tr" data-side="tr" aria-pressed="${side === 'tr'}">TR</button>
+        <button class="ct" type="button" data-side="ct" aria-pressed="${side === 'ct'}">CT</button>
+        <button class="tr" type="button" data-side="tr" aria-pressed="${side === 'tr'}">TR</button>
       </div>
       <a class="to-tatico" href="tatico.html#${esc(m.id)}-${side}">Abrir no mapa tático</a></div>
-    <div class="grid">
+    <div class="view">
       <div class="radar"><img src="assets/radars/${esc(m.id)}.webp" alt="Radar da ${esc(m.name)} com as posições de ${side.toUpperCase()}">
-        ${m.tags.map(t => `<b class="tag ${esc(t.side)}" style="left:${+t.x}%;top:${+t.y}%">${esc(t.side.toUpperCase())}</b>`).join('')}
+        ${(m.tags || []).map(t => `<b class="tag ${esc(t.side)}" style="left:${+t.x}%;top:${+t.y}%">${esc(t.side.toUpperCase())}</b>`).join('')}
         ${spots.map(s => `<div class="mk${s.rotacao ? ' rot' : ''}" data-p="${esc(s.p)}" style="left:${+s.x}%;top:${+s.y}%">${dot(P[s.p], true)}<span class="lb">${esc(P[s.p].name)}</span></div>`).join('')}
       </div>
       <div class="list">
-        ${spots.map(s => `<div class="row" data-p="${esc(s.p)}" style="--c:${esc(P[s.p].color)}">${dot(P[s.p], true)}<div><b>${esc(P[s.p].name)}</b><span>${esc(s.pos)}</span></div></div>`).join('')}
+        ${spots.length ? spots.map(s => `<div class="row" data-p="${esc(s.p)}" style="--c:${esc(P[s.p].color)}">${dot(P[s.p], true)}<div><b>${esc(P[s.p].name)}</b><span>${esc(s.pos)}${s.rotacao ? ' <span class="rot">· rotação</span>' : ''}</span></div></div>`).join('')
+          : '<p class="mute">Nenhuma posição cadastrada neste lado.</p>'}
         ${note ? `<p class="note">${esc(note)}</p>` : ''}
-        <p class="note">Posição default. Se for passada uma tática, a posição pode mudar.</p>
       </div>
     </div>`;
+  };
+
+  // Planilha: só players que têm posição em algum mapa; célula vazia fica em branco.
+  const renderSummary = () => {
+    const has = id => MAPS.some(m => ['ct', 'tr'].some(s => (m[s] || []).some(r => r.p === id)));
+    const rows = ORDER.filter(id => P[id] && has(id));
+    const cell = (m, id) => ['ct', 'tr'].map(s => {
+      const pos = (m[s] || []).find(r => r.p === id)?.pos;
+      return pos ? `<p><i class="${s}">${s.toUpperCase()}</i>${esc(pos)}</p>` : '';
+    }).join('') || '<span class="none">—</span>';
+    view.innerHTML = `<div class="head"><h2>Resumo das posições</h2></div>
+      <div class="sheet"><table>
+        <thead><tr><th scope="col">Player</th>${MAPS.map(m => `<th scope="col">${esc(m.name)}${badge(MAP_STATUS, m.status)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(id => `<tr><th scope="row">${dot(P[id], true)}${esc(P[id].name)}</th>${MAPS.map(m => `<td>${cell(m, id)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
   };
 
   const route = () => {
     const [id, s] = location.hash.slice(1).split('-');
     side = s === 'tr' ? 'tr' : 'ct';
-    const m = byId(id) || MAPS[0];
-    for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.id === m.id));
-    render(m);
+    const target = id === 'resumo' ? 'resumo' : (byId(id) || MAPS[0]).id;
+    nav.querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === target)));
+    if (target === 'resumo') renderSummary(); else renderMap(byId(target));
   };
-  const go = (id, s) => { location.hash = `${id}-${s}`; };
-  const current = () => tabs.querySelector('[aria-selected=true]').dataset.id;
+  const current = () => nav.querySelector('[aria-selected=true]')?.dataset.id;
 
-  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.id, side); });
-  tabs.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const btns = [...tabs.children], i = btns.findIndex(b => b.getAttribute('aria-selected') === 'true');
-    const n = btns[(i + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length];
-    n.focus(); go(n.dataset.id, side);
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('[data-id]');
+    if (b) location.hash = b.dataset.id === 'resumo' ? 'resumo' : `${b.dataset.id}-${side}`;
   });
-  panel.addEventListener('click', e => { const b = e.target.closest('[data-side]'); if (b) go(current(), b.dataset.side); });
-  const highlight = (p, on) => { for (const el of panel.querySelectorAll(`[data-p="${p}"]`)) el.classList.toggle('on', on); };
-  panel.addEventListener('pointerover', e => { const el = e.target.closest('[data-p]'); if (el) highlight(el.dataset.p, true); });
-  panel.addEventListener('pointerout', e => { const el = e.target.closest('[data-p]'); if (el) highlight(el.dataset.p, false); });
-  window.addEventListener('hashchange', route);
+  nav.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const btns = [...nav.querySelectorAll('[data-id]')], i = btns.findIndex(b => b.getAttribute('aria-selected') === 'true');
+    const n = btns[(i + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length];
+    n.focus(); n.click();
+  });
+  view.addEventListener('click', e => { const b = e.target.closest('[data-side]'); if (b) location.hash = `${current()}-${b.dataset.side}`; });
+  const highlight = (p, on) => { for (const el of view.querySelectorAll(`[data-p="${p}"]`)) el.classList.toggle('on', on); };
+  view.addEventListener('pointerover', e => { const el = e.target.closest('[data-p]'); if (el) highlight(el.dataset.p, true); });
+  view.addEventListener('pointerout', e => { const el = e.target.closest('[data-p]'); if (el) highlight(el.dataset.p, false); });
+  addEventListener('hashchange', route);
   route();
-
-  const cell = (m, id) => ['ct', 'tr'].map(s => `<p><i class="${s}">${s.toUpperCase()}</i>${esc(m[s].find(r => r.p === id)?.pos || '')}</p>`).join('');
-  document.getElementById('sum-table').innerHTML = `<thead><tr><th>Player</th>${MAPS.map(m => `<th>${esc(m.name)}${badge(MAP_STATUS, m.status)}</th>`).join('')}</tr></thead><tbody>${
-    ORDER.map(id => `<tr><td>${dot(P[id], true)}${esc(P[id].name)}</td>${MAPS.map(m => `<td>${cell(m, id)}</td>`).join('')}</tr>`).join('')
-  }</tbody>`;
 };
 
 Promise.all([load('team'), load('maps')])
   .then(([team, data]) => start({ team, data }))
-  .catch(err => fail(document.getElementById('map'), err));
+  .catch(err => fail(document.getElementById('view'), err));
 }
 </script>
 </body>
