@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin — TFT</title>
+<link rel="icon" href="assets/tft.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.panel{margin-top:22px}
+.panel h2{margin-bottom:12px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.who img{width:40px;height:40px;border-radius:50%}
+.who b{margin-inline-end:auto}
+form.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px}
+form.grid .wide{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+label.f input,label.f select,label.f textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+label.f input[type=color]{padding:4px}
+label.f textarea{min-height:78px;resize:vertical}
+label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--brand)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:4px}
+.checks label{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:600;min-height:32px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.b.main{background:var(--brand);border-color:var(--brand);color:#111}
+.b.danger{color:var(--loss);border-color:var(--loss)}
+.b.danger.armed{background:var(--loss);color:#fff}
+.b.small{min-height:36px;padding:0 10px;font-size:15px}
+.b:disabled{opacity:.5;cursor:default}
+#msg{position:sticky;top:0;z-index:5;margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--brand);font-weight:600}
+#msg:empty{display:none}
+#msg.err{border-color:var(--loss);background:#fde8e6;color:#7a1610}
+td .actions{flex-wrap:nowrap}
+table{min-width:640px}
+.maprows{display:grid;gap:8px}
+.maprow{display:grid;grid-template-columns:28px minmax(130px,1fr) 90px 90px;gap:8px;align-items:end}
+.maprow>span{font-weight:700;color:var(--mute);padding-bottom:12px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+@media(max-width:520px){
+  .maprow{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .maprow>span{display:none}
+  .maprow label:first-of-type{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <h1>Admin</h1>
+  <p class="mute">Cadastro do site. Tudo que for salvo aqui aparece no site na hora.</p>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <section class="card panel" id="auth"><p class="mute">Carregando…</p></section>
+  <div id="app" hidden>
+    <section class="card panel" id="sec-import" hidden></section>
+    <section class="card panel" id="sec-tour"></section>
+    <section class="card panel" id="sec-match"></section>
+    <section class="card panel" id="sec-team"></section>
+  </div>
+</main>
+<script src="assets/site.js"></script>
+<script type="module">
+const { TOURNAMENT_STATUS, FORMAT_LABEL, byOrder, esc, safeUrl, fmtDate, series, header } = TFT;
+header();
+
+const $ = id => document.getElementById(id);
+const msgEl = $('msg');
+let msgTimer;
+const say = (text, isErr = false) => {
+  clearTimeout(msgTimer);
+  msgEl.textContent = text;
+  msgEl.className = isErr ? 'err' : '';
+  if (!isErr) msgTimer = setTimeout(() => { msgEl.textContent = ''; }, 5000);
+};
+const oops = err => {
+  console.error(err);
+  say(err.code === 'permission-denied' ? 'O banco recusou: esta conta não tem permissão de admin.' : `Não deu certo: ${err.message}`, true);
+};
+
+let fbm;
+try { fbm = await import('./assets/firebase.js'); }
+catch (err) { $('auth').innerHTML = '<p class="err">Não foi possível conectar ao banco. Confira a internet e recarregue a página.</p>'; throw err; }
+const { db, fb, readAll } = fbm;
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction } = fb;
+
+let user = null, isAdmin = false;
+let tours = [], players = [], maps = [];
+let curTour = '';      // id do campeonato escolhido ('__new' = criando)
+let editMatch = null;  // id do jogo em edição
+let editPlayer = null; // id do player em edição
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const val = (form, name) => (form.elements[name]?.value ?? '').trim();
+const num = v => (v === '' || v == null ? null : Number.isFinite(+v) ? +v : null);
+const httpsOrEmpty = v => (v && !safeUrl(v) ? null : v);
+const isAvatar = v => !v || safeUrl(v) || /^assets\/avatars\/[\w-]+\.(jpg|png|webp)$/.test(v);
+const MAPS_FOR = { md1: 1, md3: 3, md5: 5 };
+
+// Excluir em dois toques, sem janela de confirmação.
+const armed = btn => {
+  if (btn.classList.contains('armed')) return true;
+  btn.classList.add('armed');
+  const old = btn.textContent;
+  btn.textContent = 'Confirmar exclusão';
+  setTimeout(() => { btn.classList.remove('armed'); btn.textContent = old; }, 4000);
+  return false;
+};
+
+const busy = async (btn, fn) => {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (err) { oops(err); } finally { if (btn) btn.disabled = false; }
+};
+
+/* ---------- Login ---------- */
+const renderAuth = () => {
+  const el = $('auth');
+  if (!user) {
+    el.innerHTML = `<h2>Entrar</h2>
+      <p>Área do admin. Entre com a conta Google cadastrada.</p>
+      <div class="actions"><button class="b main" id="in" type="button">Entrar com Google</button></div>`;
+    $('in').onclick = e => busy(e.target, () => fb.signIn());
+    return;
+  }
+  el.innerHTML = `<div class="who">
+      ${safeUrl(user.photoURL) ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}
+      <b>${esc(user.displayName || user.email)}${isAdmin ? ' · admin' : ''}</b>
+      <button class="b" id="out" type="button">Sair</button>
+    </div>
+    ${isAdmin ? '' : '<p>Esta conta não é admin do site. Só a conta cadastrada pelo capitão consegue publicar.</p>'}`;
+  $('out').onclick = e => busy(e.target, () => fb.signOut());
+};
+
+fb.onAuth(async u => {
+  user = u; isAdmin = false;
+  $('app').hidden = true;
+  if (u) {
+    try { isAdmin = (await getDoc(doc(db, 'admins', u.uid))).exists(); }
+    catch (err) { oops(err); }
+  }
+  renderAuth();
+  if (isAdmin) { await reload(); $('app').hidden = false; }
+});
+
+/* ---------- Dados ---------- */
+const reload = async () => {
+  try {
+    const [t, p, mp] = await Promise.all([
+      readAll('tournaments'), readAll('players'),
+      fetch('data/maps.json', { cache: 'no-cache' }).then(r => r.json())
+    ]);
+    tours = t.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    players = p.sort(byOrder);
+    maps = mp.maps || [];
+    if (curTour !== '__new' && !tours.some(x => x.id === curTour)) curTour = tours[0]?.id || '__new';
+  } catch (err) { oops(err); }
+  renderAll();
+};
+
+const renderAll = () => { renderImport(); renderTour(); renderMatches(); renderTeam(); };
+const tour = () => tours.find(t => t.id === curTour);
+
+/* ---------- Importação inicial ---------- */
+const renderImport = () => {
+  const el = $('sec-import');
+  el.hidden = tours.length > 0 || players.length > 0;
+  if (el.hidden) return;
+  el.innerHTML = `<h2>Começar</h2>
+    <p>O banco está vazio. Isto copia o elenco e os campeonatos que o site mostra hoje para o banco. Depois, tudo é cadastrado por aqui.</p>
+    <button class="b main" type="button" id="import">Importar elenco e campeonatos</button>`;
+  $('import').onclick = e => busy(e.target, async () => {
+    const [team, ts] = await Promise.all(['team', 'tournaments'].map(n => fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => r.json())));
+    const b = writeBatch(db);
+    team.players.forEach((p, i) => { const { id, ...rest } = p; b.set(doc(db, 'players', id), { ...rest, order: i }); });
+    ts.forEach(t => { const { id, ...rest } = t; b.set(doc(db, 'tournaments', id), { ...rest, matches: (t.matches || []).map(m => ({ id: newId(), ...m })) }); });
+    await b.commit();
+    say('Elenco e campeonatos importados.');
+    await reload();
+  });
+};
+
+/* ---------- Campeonato ---------- */
+const statusOptions = sel => Object.entries(TOURNAMENT_STATUS)
+  .map(([k, s]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
+
+const renderTour = () => {
+  const el = $('sec-tour');
+  const t = curTour === '__new' ? null : tour();
+  const isNew = !t;
+  const lineup = new Set(t?.lineup || players.filter(p => p.status === 'titular').map(p => p.id));
+  el.innerHTML = `<h2>Campeonato</h2>
+    <label class="f">Escolha o campeonato
+      <select id="tsel">
+        ${tours.map(x => `<option value="${esc(x.id)}"${x.id === curTour ? ' selected' : ''}>${esc(x.name)} · ${fmtDate(x.date)}</option>`).join('')}
+        <option value="__new"${isNew ? ' selected' : ''}>+ Novo campeonato</option>
+      </select>
+    </label>
+    <form class="grid" id="tform">
+      <label class="f wide">Nome<input name="name" required maxlength="120" value="${esc(t?.name)}" placeholder="Ex.: Gold Cup · Season 10"></label>
+      <label class="f">Início<input name="date" type="date" required value="${esc(t?.date)}"></label>
+      <label class="f">Fim<input name="end" type="date" value="${esc(t?.end)}"></label>
+      <label class="f">Situação<select name="status">${statusOptions(t?.status || 'agendado')}</select></label>
+      <label class="f">Organização<input name="organizer" maxlength="120" value="${esc(t?.organizer)}"></label>
+      <label class="f wide">Link do hub<input name="hub" type="url" placeholder="https://" value="${esc(t?.hub)}"></label>
+      <div class="wide"><span class="hint">Line</span>
+        <div class="checks">${players.map(p => `<label><input type="checkbox" name="lineup" value="${esc(p.id)}"${lineup.has(p.id) ? ' checked' : ''}>${esc(p.name)}</label>`).join('')}</div>
+      </div>
+      <label class="f wide">Observações<textarea name="notes" maxlength="2000">${esc(t?.notes)}</textarea></label>
+      <div class="actions wide">
+        <button class="b main" type="submit">${isNew ? 'Criar campeonato' : 'Salvar campeonato'}</button>
+        ${isNew ? '' : '<button class="b danger" type="button" id="tdel">Excluir campeonato</button>'}
+      </div>
+    </form>`;
+
+  $('tsel').onchange = e => { curTour = e.target.value; editMatch = null; renderTour(); renderMatches(); };
+
+  $('tform').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const hub = httpsOrEmpty(val(f, 'hub'));
+    if (hub === null) { say('O link do hub precisa começar com https://', true); return; }
+    const data = {
+      name: val(f, 'name'), date: val(f, 'date'), end: val(f, 'end'), status: val(f, 'status'),
+      organizer: val(f, 'organizer'), hub, notes: val(f, 'notes'),
+      lineup: [...f.querySelectorAll('input[name=lineup]:checked')].map(i => i.value)
+    };
+    if (data.end && data.end < data.date) { say('A data de fim não pode ser antes do início.', true); return; }
+    busy(e.submitter, async () => {
+      if (isNew) {
+        let id = `${slug(data.name)}-${data.date}`;
+        if (tours.some(x => x.id === id)) id += `-${newId().slice(0, 4)}`;
+        await setDoc(doc(db, 'tournaments', id), { ...data, matches: [] });
+        curTour = id;
+        say('Campeonato criado.');
+      } else {
+        await updateDoc(doc(db, 'tournaments', t.id), data);
+        say('Campeonato salvo.');
+      }
+      await reload();
+    });
+  };
+
+  const del = $('tdel');
+  if (del) del.onclick = () => {
+    if (!armed(del)) return;
+    busy(del, async () => {
+      await deleteDoc(doc(db, 'tournaments', t.id));
+      curTour = '';
+      say('Campeonato excluído.');
+      await reload();
+    });
+  };
+};
+
+/* ---------- Jogos ---------- */
+const mapOptions = sel => `<option value="">A definir</option>` +
+  maps.map(m => `<option value="${esc(m.id)}"${m.id === sel ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+
+const mapRows = (fmt, list = []) => Array.from({ length: MAPS_FOR[fmt] || 1 }, (_, i) => {
+  const m = list[i] || {};
+  return `<div class="maprow">
+    <span>${i + 1}</span>
+    <label class="f">Mapa ${i + 1}<select name="map${i}">${mapOptions(m.map)}</select></label>
+    <label class="f">TFT<input name="us${i}" type="number" min="0" max="99" inputmode="numeric" value="${Number.isFinite(m.us) ? m.us : ''}"></label>
+    <label class="f">Adversário<input name="them${i}" type="number" min="0" max="99" inputmode="numeric" value="${Number.isFinite(m.them) ? m.them : ''}"></label>
+  </div>`;
+}).join('');
+
+// Lê as linhas de mapa do formulário: ignora mapa vazio sem placar.
+const readMaps = (f, fmt) => {
+  const out = [];
+  for (let i = 0; i < (MAPS_FOR[fmt] || 1); i++) {
+    const map = val(f, `map${i}`), us = num(val(f, `us${i}`)), them = num(val(f, `them${i}`));
+    if ((us === null) !== (them === null)) throw new Error(`Mapa ${i + 1}: preencha os dois placares, ou deixe os dois vazios.`);
+    if (map || us !== null) out.push({ map, us, them });
+  }
+  return out;
+};
+
+// Altera a lista de jogos dentro de uma transação.
+const changeMatches = (tourId, fn) => runTransaction(db, async tx => {
+  const ref = doc(db, 'tournaments', tourId);
+  const snap = await tx.get(ref);
+  if (!snap.exists()) throw new Error('Esse campeonato não existe mais.');
+  const list = (snap.data().matches || []).map(x => (x.id ? x : { ...x, id: newId() }));
+  tx.update(ref, { matches: fn(list) });
+});
+
+const renderMatches = () => {
+  const el = $('sec-match');
+  const t = curTour === '__new' ? null : tour();
+  if (!t) { el.innerHTML = '<h2>Jogos</h2><p class="mute">Crie ou escolha um campeonato para lançar os jogos.</p>'; return; }
+  const list = [...(t.matches || [])].sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+  const m = list.find(x => x.id === editMatch);
+  const ms = m ? series(m) : null;
+  const fmt = ms?.fmt || 'md1';
+  const mapName = id => maps.find(x => x.id === id)?.name || id || 'a definir';
+  el.innerHTML = `<h2>Jogos · ${esc(t.name)}</h2>
+    ${list.length ? `<div class="scroll"><table>
+      <thead><tr><th>Data</th><th>Adversário</th><th>Formato</th><th>Mapas</th><th>TFT × Adv.</th><th></th></tr></thead>
+      <tbody>${list.map(x => { const s = series(x); return `<tr>
+        <td>${x.date ? fmtDate(x.date) : ''}${x.time ? ` · ${esc(x.time)}` : ''}</td>
+        <td>${esc(x.opponent)}</td>
+        <td>${FORMAT_LABEL[s.fmt]}</td>
+        <td>${s.maps.length ? s.maps.map(mm => `${esc(mapName(mm.map))}${mm.r ? ` ${mm.us}–${mm.them}` : ''}`).join('<br>') : 'a definir'}</td>
+        <td>${Number.isFinite(s.us) ? `${s.us} × ${s.them}` : 'a jogar'}</td>
+        <td><div class="actions">
+          <button class="b small" type="button" data-edit="${esc(x.id)}">Editar</button>
+          <button class="b small danger" type="button" data-del="${esc(x.id)}">Excluir</button>
+        </div></td>
+      </tr>`; }).join('')}</tbody></table></div>` : '<p class="mute">Nenhum jogo lançado ainda.</p>'}
+    <h3 style="margin-top:18px">${m ? `Editar jogo · TFT × ${esc(m.opponent)}` : 'Lançar jogo'}</h3>
+    <form class="grid" id="mform">
+      <label class="f">Data<input name="date" type="date" required value="${esc(m?.date || t.date)}"></label>
+      <label class="f">Horário<input name="time" type="time" value="${esc(m?.time)}"></label>
+      <label class="f">Adversário<input name="opponent" required maxlength="80" value="${esc(m?.opponent)}"></label>
+      <label class="f">Formato<select name="format">${Object.entries(FORMAT_LABEL).map(([k, l]) => `<option value="${k}"${k === fmt ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="wide maprows" id="maprows">${mapRows(fmt, ms?.maps)}</div>
+      <p class="hint wide">Placar de rounds de cada mapa. Deixe em branco o que ainda não foi jogado. Em MD3 o placar do jogo é calculado pelos mapas ganhos.</p>
+      <label class="f wide">Link da partida (sala da FACEIT)<input name="link" type="url" placeholder="https://" value="${esc(m?.link)}"></label>
+      <label class="f wide">O que rolou<textarea name="notes" maxlength="2000">${esc(m?.notes)}</textarea></label>
+      <label class="f">Pontos positivos<textarea name="good" maxlength="2000">${esc(m?.good)}</textarea></label>
+      <label class="f">A melhorar<textarea name="bad" maxlength="2000">${esc(m?.bad)}</textarea></label>
+      <div class="actions wide">
+        <button class="b main" type="submit">${m ? 'Salvar jogo' : 'Lançar jogo'}</button>
+        ${m ? '<button class="b" type="button" id="mcancel">Cancelar edição</button>' : ''}
+      </div>
+    </form>`;
+
+  const f = $('mform');
+  // Trocar o formato muda a quantidade de mapas, mantendo o que já foi digitado.
+  f.elements.format.onchange = () => {
+    const keep = [];
+    for (let i = 0; i < 5; i++) {
+      if (!f.elements[`map${i}`]) break;
+      keep.push({ map: val(f, `map${i}`), us: num(val(f, `us${i}`)), them: num(val(f, `them${i}`)) });
+    }
+    $('maprows').innerHTML = mapRows(f.elements.format.value, keep);
+  };
+
+  el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    editMatch = b.dataset.edit; renderMatches();
+    $('mform').scrollIntoView({ block: 'start' });
+  });
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (!armed(b)) return;
+    busy(b, async () => {
+      await changeMatches(t.id, ls => ls.filter(x => x.id !== b.dataset.del));
+      if (editMatch === b.dataset.del) editMatch = null;
+      say('Jogo excluído.');
+      await reload();
+    });
+  });
+  const cancel = $('mcancel');
+  if (cancel) cancel.onclick = () => { editMatch = null; renderMatches(); };
+
+  f.onsubmit = e => {
+    e.preventDefault();
+    const link = httpsOrEmpty(val(f, 'link'));
+    if (link === null) { say('O link da partida precisa começar com https://', true); return; }
+    let mapsList;
+    try { mapsList = readMaps(f, val(f, 'format')); } catch (err) { say(err.message, true); return; }
+    const data = {
+      date: val(f, 'date'), time: val(f, 'time'), opponent: val(f, 'opponent'), format: val(f, 'format'),
+      maps: mapsList, link, notes: val(f, 'notes'), good: val(f, 'good'), bad: val(f, 'bad')
+    };
+    const id = editMatch;
+    busy(e.submitter, async () => {
+      // O formato novo substitui os campos antigos (map/us/them) de jogos importados.
+      const clean = x => { const { map, us, them, ...rest } = x; return rest; };
+      await changeMatches(t.id, ls => id ? ls.map(x => (x.id === id ? { ...clean(x), ...data } : x)) : [...ls, { id: newId(), ...data }]);
+      editMatch = null;
+      say(id ? 'Jogo salvo.' : 'Jogo lançado.');
+      await reload();
+    });
+  };
+};
+
+/* ---------- Elenco ---------- */
+const STATUS_PLAYER = { titular: 'Titular', reserva: 'Reserva', coach: 'Coach' };
+
+const renderTeam = () => {
+  const el = $('sec-team');
+  const p = players.find(x => x.id === editPlayer);
+  el.innerHTML = `<h2>Elenco</h2>
+    ${players.length ? `<div class="scroll"><table>
+      <thead><tr><th>Ordem</th><th>Nick</th><th>Função</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${players.map(x => `<tr>
+        <td>${esc(x.order ?? '')}</td><td>${esc(x.name)}</td><td>${esc(x.role)}</td><td>${esc(STATUS_PLAYER[x.status] || x.status)}</td>
+        <td><div class="actions">
+          <button class="b small" type="button" data-pedit="${esc(x.id)}">Editar</button>
+          <button class="b small danger" type="button" data-pdel="${esc(x.id)}">Excluir</button>
+        </div></td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : '<p class="mute">Nenhum player no banco ainda.</p>'}
+    <h3 style="margin-top:18px">${p ? `Editar ${esc(p.name)}` : 'Novo player'}</h3>
+    <form class="grid" id="plform">
+      <label class="f">Nick<input name="name" required maxlength="40" value="${esc(p?.name)}"></label>
+      <label class="f">Nick na FACEIT (se for outro)<input name="aka" maxlength="40" value="${esc(p?.aka)}"></label>
+      <label class="f">Função<input name="role" maxlength="60" value="${esc(p?.role)}"></label>
+      <label class="f">Situação<select name="status">${Object.entries(STATUS_PLAYER).map(([k, l]) => `<option value="${k}"${k === (p?.status || 'titular') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="f">Cor<input name="color" type="color" value="${esc(p?.color || '#9aa4b1')}"></label>
+      <label class="f">Ordem<input name="order" type="number" min="0" max="99" value="${esc(p?.order ?? players.length)}"></label>
+      <label class="f wide">FACEIT<input name="faceit" type="url" placeholder="https://" value="${esc(p?.links?.faceit)}"></label>
+      <label class="f wide">Steam<input name="steam" type="url" placeholder="https://" value="${esc(p?.links?.steam)}"></label>
+      <label class="f wide">Endereço da foto<input name="avatar" placeholder="https://..." value="${esc(p?.avatar)}"></label>
+      <div class="actions wide">
+        <button class="b main" type="submit">${p ? 'Salvar player' : 'Adicionar player'}</button>
+        ${p ? '<button class="b" type="button" id="plcancel">Cancelar edição</button>' : ''}
+      </div>
+    </form>`;
+
+  el.querySelectorAll('[data-pedit]').forEach(b => b.onclick = () => {
+    editPlayer = b.dataset.pedit; renderTeam();
+    $('plform').scrollIntoView({ block: 'start' });
+  });
+  el.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => {
+    if (!armed(b)) return;
+    busy(b, async () => { await deleteDoc(doc(db, 'players', b.dataset.pdel)); say('Player excluído.'); await reload(); });
+  });
+  const plc = $('plcancel');
+  if (plc) plc.onclick = () => { editPlayer = null; renderTeam(); };
+
+  $('plform').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const faceit = httpsOrEmpty(val(f, 'faceit')), steam = httpsOrEmpty(val(f, 'steam'));
+    if (faceit === null || steam === null) { say('Os links precisam começar com https://', true); return; }
+    const avatar = val(f, 'avatar');
+    if (!isAvatar(avatar)) { say('O endereço da foto precisa começar com https://', true); return; }
+    const data = {
+      name: val(f, 'name'), aka: val(f, 'aka'), role: val(f, 'role'), status: val(f, 'status'),
+      color: val(f, 'color'), order: num(val(f, 'order')) ?? players.length, avatar, links: { faceit, steam }
+    };
+    let id = p?.id || slug(data.name);
+    if (!id) { say('Escolha um nick com letras ou números.', true); return; }
+    if (!p && players.some(x => x.id === id)) id += `-${newId().slice(0, 4)}`;
+    busy(e.submitter, async () => {
+      await setDoc(doc(db, 'players', id), data);
+      editPlayer = null;
+      say(p ? 'Player salvo.' : 'Player adicionado.');
+      await reload();
+    });
+  };
+};
+</script>
+</body>
+</html>

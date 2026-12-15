@@ -2,7 +2,13 @@
 
 Site do time: campeonatos, elenco e posicionamento por mapa.
 
-O site não tem login nem servidor. Todo o conteúdo vem dos arquivos da pasta `data/`, que ficam salvos e com histórico aqui no GitHub. O jeito combinado é passar as informações para o Claude, que cadastra e publica. Também dá para editar direto: abra o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.
+O site não tem login para quem visita. Só o admin (DON-) publica, pela página **Admin** (`admin.html`, fora do menu), entrando com o Google. Lá ele cadastra campeonatos, lança os jogos (MD1/MD3, placar de cada mapa, link da sala, pontos positivos e a melhorar) e edita o elenco. Salvou, aparece no site na hora.
+
+Elenco e campeonatos ficam no banco (Firebase). Os arquivos da pasta `data/` ficam como reserva: o site só usa os arquivos se o banco estiver vazio ou fora do ar. O veto e as posições dos mapas ainda são editados pelo arquivo `data/maps.json`.
+
+## Editar pelos arquivos
+
+Abra o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.
 
 | Quero mudar…                         | Arquivo                  |
 |--------------------------------------|--------------------------|

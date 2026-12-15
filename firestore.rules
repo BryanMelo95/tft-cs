@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Regras do banco do site do TFT (Firestore do projeto tft-cs).
+// Qualquer pessoa lê. Só grava quem tiver documento em admins/{uid}, e esse
+// documento só é criado pelo console do Firebase (nenhum cliente consegue se promover).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /tournaments/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /players/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /maps/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

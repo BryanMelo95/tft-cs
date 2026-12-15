@@ -1,11 +1,16 @@
 # TFT — contexto do projeto
 
-Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado no GitHub Pages (https://bryanmelo95.github.io/tft-cs/), **sem login e sem backend** (decisão do capitão, 15/12/2026).
+Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado no GitHub Pages (https://bryanmelo95.github.io/tft-cs/). **O site público não tem login.** Só o capitão publica, pela página `admin.html` (fora do menu), com o Google dele (decisão do capitão, 15/12/2026).
 
 ## Como funciona
-- HTML + CSS + JS puro, sem build e sem dependências. Fontes do Google Fonts.
-- Todo o conteúdo vem de `data/*.json`, versionados no Git: é o "banco" do site. O capitão passa as informações no chat e o Claude cadastra no JSON, valida, faz commit e push. Mudança de conteúdo é edição de JSON, não de HTML.
-- Não criar página de escrita pública nem login sem o capitão pedir: o site é público e escrita aberta deixaria qualquer um apagar dados. Existe um projeto Firebase `tft-cs` (conta pessoal do capitão, plano grátis, Firestore em São Paulo com regras fechadas e login Google ativo) criado e não usado; a tentativa com página Registrar está no histórico do Git (commit f4441a2) caso volte a ser pedida.
+- HTML + CSS + JS puro, sem build e sem dependências. Fontes do Google Fonts; SDK do Firebase pelo CDN só na página Admin.
+- **Banco: Firebase, projeto `tft-cs`** (conta Google pessoal do capitão, plano Spark grátis). Firestore em `southamerica-east1`; login com Google; domínio `bryanmelo95.github.io` autorizado.
+  - Coleções: `players` (id = id do player), `tournaments` (jogos dentro do documento, em `matches`, cada um com `id`), `maps` (reservada), `admins/{uid}` (quem pode gravar).
+  - `firestore.rules`: leitura pública; escrita só de quem tem `admins/{uid}`. Esse documento é criado só pelo console — nenhum cliente consegue se promover. Mudou o arquivo, publique no console (Firestore → Regras); os dois têm de ficar iguais.
+  - Admin único: o capitão. Não criar outros admins nem escrita para os players sem ele pedir.
+- Páginas públicas leem `players` e `tournaments` pela API REST do Firestore (`TFT.load`, sem SDK, timeout de 6 s). Banco vazio ou fora do ar → `data/*.json`, que ficam como reserva e carga inicial. `maps` ainda vem só de `data/maps.json`.
+- `admin.html`: login Google; confere `admins/{uid}`; cadastra campeonato, jogos (formato MD1/MD3/MD5, placar por mapa, link, notas, positivos, a melhorar; gravação em transação) e elenco. "Importar" copia os JSON para o banco e só aparece com o banco vazio. Exclusão em dois toques, sem `confirm()`.
+- Depois da importação, o banco é a fonte; os JSON ficam desatualizados como reserva. Se o capitão pedir cadastro pelo chat, gravar no banco (pela página Admin no navegador dele), não só no JSON.
 - Dados:
   - player: id, nome exibido, função, cor, status titular/reserva/coach, avatar, `order`, links FACEIT/Steam. Gamers Club saiu por decisão do capitão.
   - `data/maps.json`: veto (status pick/open/ban/insta por mapa) e posições de CT e TR no radar.

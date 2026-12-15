@@ -25,7 +25,50 @@ const TFT = (() => {
   // Só aceita links https, para um dado mal preenchido não virar um link perigoso.
   const safeUrl = u => (/^https:\/\//i.test(u || '') ? u : '');
 
+  // Elenco e campeonatos vêm do banco (Firestore, projeto tft-cs), lido pela API REST pública,
+  // sem baixar o SDK. Banco vazio ou fora do ar: o site usa data/*.json, que ficam de reserva.
+  const DB_URL = 'https://firestore.googleapis.com/v1/projects/tft-cs/databases/(default)/documents/';
+  const DB_KEY = 'AIzaSyCxVPw2HdXgZ6tNOv9EEvyMhbkpSThgR3I';
+  const FROM_DB = { team: 'players', tournaments: 'tournaments' };
+
+  // Converte o formato tipado da API REST ({stringValue: "x"}) em valores comuns.
+  const fsValue = v => {
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsValue);
+    if ('mapValue' in v) return fsFields(v.mapValue.fields || {});
+    return null;
+  };
+  const fsFields = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, fsValue(v)]));
+
+  const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.name).localeCompare(String(b.name));
+
+  const fromDb = async name => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const res = await fetch(`${DB_URL}${FROM_DB[name]}?pageSize=300&key=${DB_KEY}`, { signal: ctl.signal, cache: 'no-cache' });
+      if (!res.ok) throw new Error(`Banco respondeu ${res.status}`);
+      const rows = ((await res.json()).documents || [])
+        .map(d => ({ id: d.name.split('/').pop(), ...fsFields(d.fields || {}) }));
+      if (!rows.length) return null;
+      return name === 'team' ? { name: 'TFT', tagline: 'Tá Faltando Treino', players: rows.sort(byOrder) } : rows;
+    } finally { clearTimeout(timer); }
+  };
+
   const load = async name => {
+    if (FROM_DB[name]) {
+      try {
+        const data = await fromDb(name);
+        if (data) return data;
+      } catch (err) {
+        console.warn('Banco indisponível; usando os arquivos de reserva.', err);
+      }
+    }
     const res = await fetch(`data/${name}.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Não foi possível carregar data/${name}.json (${res.status}).`);
     return res.json();
@@ -113,5 +156,5 @@ const TFT = (() => {
     el.innerHTML = `<p class="err">${esc(err.message)} Se você abriu o arquivo direto do computador, abra pelo endereço do site.</p>`;
   };
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail };
+  return { MAP_STATUS, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail };
 })();
