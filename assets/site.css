@@ -79,6 +79,15 @@ th{font:700 17px "Barlow Condensed",sans-serif}
   .menu a:not([aria-current]):hover{background:#1c2026}
 }
 
+/* Card de mapa com a imagem do jogo (menus de mapas, TFT.mapCard) */
+.mapcard{position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;width:100%;min-height:66px;padding:8px 12px;border-radius:10px;border:2px solid transparent;background-color:#111418;background-position:center;background-size:cover;background-repeat:no-repeat;color:#fff;font:700 20px "Barlow Condensed",sans-serif;text-align:left;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.mapcard::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,11,.72) 10%,rgba(8,9,11,.15))}
+.mapcard>*{position:relative}
+.mapcard:hover{border-color:rgba(252,96,0,.6)}
+.mapcard[aria-selected=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.mapcard .st{font:700 12px Barlow,sans-serif;text-shadow:none}
+.mapcard small{font:600 13px Barlow,sans-serif;color:#c9ced6;margin-inline-start:6px}
+
 /* Lista de opções no padrão do site (TFT.enhanceSelects) */
 .sel{position:relative}
 .sel-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}

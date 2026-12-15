@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Livro tático — TFT</title>
+<link rel="icon" href="assets/tft.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main.wrap{padding-top:18px}
+.pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.side{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px}
+.navbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left}
+.navbtn:hover{border-color:var(--brand)}
+.navbtn[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
+.navbtn small{font:600 13px Barlow,sans-serif;opacity:.75}
+.side .sep{height:1px;background:var(--line);margin:8px 0}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.head h2{font-size:clamp(30px,3vw,40px)}
+.head .st{font-size:15px;padding:3px 10px}
+.head .draw{margin-inline-start:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--brand);color:#111;font-weight:700;text-decoration:none}
+
+/* Veto */
+.steps{display:grid;gap:8px;max-width:760px;margin:0;padding:0;list-style:none;counter-reset:s}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--k)}
+.step .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#fff;font:700 22px "Barlow Condensed",sans-serif}
+.step b{display:block;font:700 24px "Barlow Condensed",sans-serif}
+.step span{color:var(--mute)}
+.keep{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;max-width:760px}
+.keep h3{width:100%;font-size:22px}
+.kcard{flex:1 1 200px;position:relative;overflow:hidden;min-height:130px;border-radius:12px;border:2px solid var(--pick);background-color:#111418;background-size:cover;background-position:center;color:#fff;padding:16px;display:flex;align-items:flex-end;text-decoration:none}
+.kcard::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,9,11,.8),rgba(8,9,11,.1))}
+.kcard b{position:relative;font:700 32px "Barlow Condensed",sans-serif}
+.vnote{max-width:760px;margin-top:16px}
+
+/* Táticas */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.segf{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segf button{min-height:42px;padding:0 14px;border:0;background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif}
+.segf button[aria-pressed=true]{background:var(--brand);color:#111}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.tcard{display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--line);background:var(--card);overflow:hidden;text-decoration:none;color:inherit}
+.tcard:hover{border-color:var(--brand)}
+.tcard canvas{display:block;width:100%;aspect-ratio:1;background:var(--radar)}
+.tcard .body{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.tcard b{font:700 22px "Barlow Condensed",sans-serif;line-height:1.1}
+.tcard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tcard .tg{font:700 12px Barlow,sans-serif;border-radius:5px;padding:1px 7px;color:#fff}
+.tg.ct{background:var(--ct)}.tg.tr{background:var(--tr)}
+.tg.k{background:#3a4049}
+.tcard p{margin:0;color:var(--mute);font-size:15px}
+.tcard .go{margin-top:4px;font-weight:700;color:var(--brand)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+
+@media(max-width:760px){
+  .pgrid{grid-template-columns:1fr}
+  .side{position:static;grid-auto-flow:column;grid-auto-columns:180px;overflow-x:auto}
+  .side .sep{width:1px;height:auto;margin:0 4px}
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <h1 class="sr-only">Livro tático</h1>
+  <div class="pgrid">
+    <nav class="side" id="nav" aria-label="Livro tático"></nav>
+    <section id="view" aria-live="polite"></section>
+  </div>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+const { MAP_STATUS, esc, load, badge, readCollection, header, fail } = TFT;
+header();
+
+const KIND = { pistol: 'Pistol', armada: 'Armada', semi: 'Semi', eco: 'Eco' };
+// Estratégia padrão do capitão: tirar Mirage, Nuke e Ancient; depois tentar Dust2 e Inferno; sobrar Anubis e Cache.
+const DEFAULT_VETO = {
+  banOrder: [{ map: 'mirage', mode: 'ban' }, { map: 'nuke', mode: 'ban' }, { map: 'ancient', mode: 'ban' }, { map: 'dust2', mode: 'try' }, { map: 'inferno', mode: 'try' }],
+  keep: ['anubis', 'cache']
+};
+
+let MAPS = [], P = {}, tactics = [], veto = DEFAULT_VETO, notes = {};
+let fSide = '', fKind = '';
+const nav = document.getElementById('nav');
+const view = document.getElementById('view');
+const mapName = id => MAPS.find(m => m.id === id)?.name || id;
+
+/* ---------- Miniatura da tática ---------- */
+const imgs = {};
+const img = (src, cb) => {
+  if (!imgs[src]) { const i = new Image(); i.src = src; imgs[src] = i; }
+  const i = imgs[src];
+  if (i.complete && i.naturalWidth) cb(i); else i.addEventListener('load', () => cb(i), { once: true });
+};
+const drawThumb = (cv, t) => {
+  const S = cv.clientWidth || 300, dpr = devicePixelRatio || 1;
+  cv.width = cv.height = Math.round(S * dpr);
+  const ctx = cv.getContext('2d');
+  let b = {}; try { b = JSON.parse(t.board || '{}'); } catch {}
+  img(`assets/radars/${t.map}.webp`, radar => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(radar, 0, 0, S, S);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const it of b.items || []) {
+      if (it.type === 'stroke') {
+        ctx.strokeStyle = it.color; ctx.lineWidth = Math.max(1.5, S * 0.006);
+        ctx.beginPath(); it.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S))); ctx.stroke();
+      } else if (it.type === 'arrow') {
+        const [x1, y1] = [it.a[0] * S, it.a[1] * S], [x2, y2] = [it.b[0] * S, it.b[1] * S], a = Math.atan2(y2 - y1, x2 - x1), h = S * 0.03;
+        ctx.strokeStyle = ctx.fillStyle = it.color; ctx.lineWidth = Math.max(1.5, S * 0.006);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)); ctx.lineTo(x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)); ctx.fill();
+      } else if (it.type === 'util') {
+        const r = S * ({ smoke: 0.04, molly: 0.03, flash: 0.022, he: 0.018 }[it.kind] || 0.02);
+        ctx.fillStyle = { smoke: 'rgba(220,224,230,.85)', molly: 'rgba(255,90,20,.6)', flash: '#ffe14d', he: '#2f8f52' }[it.kind] || '#fff';
+        ctx.beginPath(); ctx.arc(it.x * S, it.y * S, r, 0, 7); ctx.fill();
+      }
+    }
+    for (const s of b.players || []) {
+      const p = P[s.p]; if (!p) continue;
+      ctx.fillStyle = p.color || '#fc6000'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(s.x * S, s.y * S, S * 0.022, 0, 7); ctx.fill(); ctx.stroke();
+    }
+  });
+};
+
+/* ---------- Telas ---------- */
+const renderVeto = () => {
+  const steps = (veto.banOrder || []).filter(s => mapName(s.map));
+  view.innerHTML = `<div class="head"><h2>Veto</h2></div>
+    <ol class="steps">${steps.map((s, i) => `<li class="step" style="--k:${s.mode === 'try' ? 'var(--open)' : 'var(--ban)'}">
+      <span class="n">${i + 1}</span>
+      <span><b>${s.mode === 'try' ? 'Tentar banir' : 'Banir'} ${esc(mapName(s.map))}</b></span>
+      ${badge(MAP_STATUS, MAPS.find(m => m.id === s.map)?.status)}
+    </li>`).join('')}</ol>
+    ${(veto.keep || []).length ? `<div class="keep"><h3>Para sobrar</h3>${veto.keep.map(id => `<a class="kcard" href="#${esc(id)}" style="background-image:url('assets/maps/${esc(id)}.webp')"><b>${esc(mapName(id))}</b></a>`).join('')}</div>` : ''}
+    ${[notes.pick, notes.open, notes.ban].filter(Boolean).map(n => `<p class="note vnote">${esc(n)}</p>`).join('')}`;
+};
+
+const renderMap = id => {
+  const m = MAPS.find(x => x.id === id);
+  const list = tactics.filter(t => t.map === id && (!fSide || t.side === fSide) && (!fKind || t.kind === fKind));
+  const segf = (attr, cur, opts) => `<div class="segf" role="group">${opts.map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${badge(MAP_STATUS, m.status)}
+      <a class="draw" href="tatico.html#${esc(id)}-${fSide || 'ct'}">Desenhar tática</a></div>
+    <div class="filters">
+      ${segf('side', fSide, [['', 'CT e TR'], ['ct', 'CT'], ['tr', 'TR']])}
+      ${segf('kind', fKind, [['', 'Todas'], ...Object.entries(KIND)])}
+    </div>
+    ${list.length ? `<div class="tgrid">${list.map(t => `<a class="tcard" href="tatico.html?t=${encodeURIComponent(t.id)}#${esc(t.map)}-${t.side === 'tr' ? 'tr' : 'ct'}">
+        <canvas data-thumb="${esc(t.id)}" aria-hidden="true"></canvas>
+        <span class="body"><b>${esc(t.name)}</b>
+          <span class="tags"><span class="tg ${t.side === 'tr' ? 'tr' : 'ct'}">${t.side === 'tr' ? 'TR' : 'CT'}</span>${t.kind ? `<span class="tg k">${esc(KIND[t.kind] || t.kind)}</span>` : ''}</span>
+          ${t.notes ? `<p>${esc(t.notes)}</p>` : ''}
+          <span class="go">Abrir no mapa tático</span></span>
+      </a>`).join('')}</div>`
+    : `<p class="empty">Nenhuma tática ${fKind ? `${esc(KIND[fKind])} ` : ''}${fSide ? `de ${fSide.toUpperCase()} ` : ''}na ${esc(m.name)}.</p>`}`;
+  view.querySelectorAll('canvas[data-thumb]').forEach(cv => drawThumb(cv, tactics.find(t => t.id === cv.dataset.thumb)));
+};
+
+const route = () => {
+  const id = location.hash.slice(1);
+  const target = MAPS.some(m => m.id === id) ? id : 'veto';
+  nav.querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === target)));
+  if (target === 'veto') renderVeto(); else renderMap(target);
+};
+
+view.addEventListener('click', e => {
+  const s = e.target.closest('[data-side]'); if (s) { fSide = s.dataset.side; route(); return; }
+  const k = e.target.closest('[data-kind]'); if (k) { fKind = k.dataset.kind; route(); }
+});
+nav.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) location.hash = b.dataset.id; });
+addEventListener('hashchange', route);
+
+Promise.all([load('maps'), load('team'), readCollection('tactics').catch(() => []), readCollection('maps').catch(() => [])])
+  .then(([data, team, tac, rawMaps]) => {
+    MAPS = data.maps.filter(TFT.inRotation);
+    P = Object.fromEntries(team.players.map(p => [p.id, p]));
+    tactics = tac.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    const v = rawMaps.find(r => r.id === '_veto') || {};
+    veto = { banOrder: v.banOrder?.length ? v.banOrder : DEFAULT_VETO.banOrder, keep: v.keep?.length ? v.keep : DEFAULT_VETO.keep };
+    notes = data.veto_notes || {};
+    const count = id => tactics.filter(t => t.map === id).length;
+    nav.innerHTML = `<button class="navbtn" type="button" role="tab" data-id="veto">Veto</button><span class="sep"></span>
+      ${MAPS.map(m => TFT.mapCard(m, `role="tab" data-id="${esc(m.id)}"`, count(m.id) ? `<small>${count(m.id)} tática${count(m.id) === 1 ? '' : 's'}</small>` : '')).join('')}`;
+    route();
+  }).catch(err => fail(view, err));
+}
+</script>
+</body>
+</html>

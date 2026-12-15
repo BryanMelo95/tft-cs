@@ -4,19 +4,28 @@ const TFT = (() => {
     ['index.html', 'Início'],
     ['posicionamento.html', 'Posicionamento'],
     ['tatico.html', 'Mapa tático'],
+    ['livro.html', 'Livro tático'],
     ['campeonatos.html', 'Campeonatos'],
     ['demos.html', 'Demos'],
     ['elenco.html', 'Elenco']
   ];
 
   // Classificação do mapa no veto (o capitão escolhe no Admin).
+  // "short" é a etiqueta curta do menu de mapas (Pick, Semi-pick, Ban, Insta-ban).
   const MAP_STATUS = {
-    open: { label: 'Em aberto', k: 'var(--open)' },
-    pick: { label: 'Jogamos bem', k: 'var(--pick)' },
-    meh: { label: 'Jogamos mais ou menos', k: '#b5651d' },
-    ban: { label: 'Somos uma bosta', k: 'var(--ban)' },
-    insta: { label: 'Insta-ban', k: '#7a1610' }
+    open: { label: 'Em aberto', short: 'Semi-pick', k: 'var(--open)' },
+    pick: { label: 'Jogamos bem', short: 'Pick', k: 'var(--pick)' },
+    meh: { label: 'Jogamos mais ou menos', short: 'Semi-pick', k: '#b5651d' },
+    ban: { label: 'Somos uma bosta', short: 'Ban', k: 'var(--ban)' },
+    insta: { label: 'Insta-ban', short: 'Insta-ban', k: '#7a1610' }
   };
+  const mapTag = st => { const s = MAP_STATUS[st]; return s ? `<span class="st" style="--k:${s.k}">${esc(s.short)}</span>` : ''; };
+  // Botão de mapa com a imagem do jogo, o nome e a etiqueta curta. extra = atributos do botão.
+  const mapCard = (m, extra = '', after = '') =>
+    `<button class="mapcard" type="button" ${extra} style="background-image:url('assets/maps/${esc(m.id)}.webp')"><span>${esc(m.name)}${after}</span>${mapTag(m.status)}</button>`;
+  // Mapas da rotação (o que está fora só aparece no Admin), em ordem alfabética.
+  const inRotation = m => m.rotation !== false;
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR');
 
   const TOURNAMENT_STATUS = {
     'agendado': { label: 'Agendado', k: 'var(--open)' },
@@ -64,11 +73,18 @@ const TFT = (() => {
       if (name === 'maps') {
         // Cada mapa é um documento; as observações do veto ficam no documento "_veto".
         const veto = rows.find(r => r.id === '_veto') || {};
-        const maps = rows.filter(r => r.id !== '_veto').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+        const maps = rows.filter(r => r.id !== '_veto').sort(byName);
         return maps.length ? { veto_notes: { pick: veto.pick || '', open: veto.open || '', ban: veto.ban || '' }, maps } : null;
       }
       return rows;
     } finally { clearTimeout(timer); }
+  };
+
+  // Lê uma coleção pública do banco (lista vazia se não houver nada).
+  const readCollection = async name => {
+    const res = await fetch(`${DB_URL}${name}?pageSize=300&key=${DB_KEY}`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`Não consegui ler ${name} do banco (${res.status}).`);
+    return ((await res.json()).documents || []).map(d => ({ id: d.name.split('/').pop(), ...fsFields(d.fields || {}) }));
   };
 
   const load = async name => {
@@ -82,7 +98,9 @@ const TFT = (() => {
     }
     const res = await fetch(`data/${name}.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Não foi possível carregar data/${name}.json (${res.status}).`);
-    return res.json();
+    const data = await res.json();
+    if (name === 'maps') data.maps.sort(byName);
+    return data;
   };
 
   const badge = (map, key) => {
@@ -265,5 +283,5 @@ const TFT = (() => {
     paint();
   });
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail, enhanceSelects };
+  return { MAP_STATUS, mapTag, mapCard, inRotation, byName, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, readCollection, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail, enhanceSelects };
 })();

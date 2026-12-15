@@ -34,6 +34,7 @@ main.board-page{padding:10px}
 .maptabs{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 360px}
 .maptabs button{flex:none;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #2a2f36;background:#15181c;color:#d9dde3;font:600 15px Barlow,sans-serif}
 .maptabs button[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
+.maptabs .st{font-size:11px;margin-left:4px}
 .side{display:flex;border:1px solid #2a2f36;border-radius:8px;overflow:hidden}
 .side button{min-height:40px;min-width:54px;border:0;background:#15181c;color:#d9dde3;font:700 15px Barlow,sans-serif}
 .side button[aria-pressed=true][data-side=ct]{background:var(--ct);color:#fff}
@@ -42,7 +43,46 @@ main.board-page{padding:10px}
 .act{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #2a2f36;background:#15181c;color:#d9dde3;font:600 14px Barlow,sans-serif}
 .act:hover{border-color:var(--brand)}
 .act.on{border-color:var(--brand);color:#fff}
-.boardwrap{display:flex;justify-content:center}
+.boardwrap{position:relative;display:flex;justify-content:center}
+.act.main{background:var(--brand);border-color:var(--brand);color:#111}
+.act[aria-pressed=true]{border-color:var(--brand);color:#fff}
+
+/* Salvar tática */
+.savebox{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:10px;border-radius:10px;background:#15181c;border:1px solid var(--brand)}
+.savebox[hidden]{display:none}
+.savebox label{display:flex;flex-direction:column;gap:4px;font:600 13px Barlow,sans-serif;color:#9aa4b1;min-width:220px}
+.savebox label.grow{flex:1 1 260px}
+.savebox input{font:15px Barlow,sans-serif;color:#eceef1;background:#0d0f12;border:1px solid #2a2f36;border-radius:8px;padding:0 10px;min-height:40px}
+.savebox input:focus{border-color:var(--brand);outline:none}
+.savebox .kinds{display:flex;border:1px solid #2a2f36;border-radius:8px;overflow:hidden;align-self:flex-end}
+.savebox .kinds label{position:relative;min-width:0;display:block}
+.savebox .kinds input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;min-height:0}
+.savebox .kinds span{display:flex;align-items:center;min-height:40px;padding:0 12px;background:#15181c;color:#d9dde3;font:600 14px Barlow,sans-serif}
+.savebox .kinds input:checked+span{background:var(--brand);color:#111}
+.savebox .kinds input:focus-visible+span{outline:3px solid #f2c623;outline-offset:-3px}
+.tac .kd{display:inline-block;font:700 11px Barlow,sans-serif;color:#111;background:#d9dde3;border-radius:4px;padding:0 5px;margin-right:6px}
+
+/* Livro tático (gaveta sobre a lousa) */
+.book{position:absolute;top:0;right:0;bottom:0;width:min(340px,100%);z-index:5;display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(13,15,18,.97);border:1px solid #2a2f36;border-radius:12px;overflow:auto}
+.book[hidden]{display:none}
+.book h2{font-size:22px;margin:0}
+.book .bhead{display:flex;align-items:center;gap:8px}
+.book .bhead h2{margin-inline-end:auto}
+.book .filter{display:flex;border:1px solid #2a2f36;border-radius:8px;overflow:hidden}
+.book .filter button{flex:1;min-height:36px;border:0;background:#15181c;color:#d9dde3;font:600 13px Barlow,sans-serif}
+.book .filter button[aria-pressed=true]{background:var(--brand);color:#111}
+.book h3{font-size:16px;color:#9aa4b1;margin:6px 2px 0}
+.tac{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:10px;border-radius:10px;background:#15181c;border:1px solid #2a2f36}
+.tac:hover{border-color:var(--brand)}
+.tac .open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tac .open:focus-visible{outline:3px solid #f2c623;outline-offset:2px;border-radius:6px}
+.tac b{font-size:16px}
+.tac small{color:#9aa4b1;font-size:13px}
+.tac .sd{display:inline-block;font:700 11px Barlow,sans-serif;color:#fff;border-radius:4px;padding:0 5px;margin-right:6px}
+.tac .sd.ct{background:var(--ct)}.tac .sd.tr{background:var(--tr)}
+.tac .del{min-height:32px;padding:0 10px;border-radius:7px;border:1px solid #6b2a26;background:none;color:#ff8a8a;font:600 13px Barlow,sans-serif}
+.tac .del.armed{background:var(--loss);color:#fff}
+.book .none{color:#9aa4b1;font-size:14px}
 #board{display:block;border-radius:12px;background:var(--radar);touch-action:none;cursor:crosshair}
 #board.grab{cursor:grab}#board.grabbing{cursor:grabbing}#board.erase{cursor:not-allowed}
 .status{font-size:13px;color:#8b939e;min-height:18px}
@@ -71,6 +111,8 @@ main.board-page{padding:10px}
           <button type="button" data-side="tr" aria-pressed="false">TR</button>
         </div>
         <div class="acts">
+          <button class="act main" type="button" id="savetac">Salvar tática</button>
+          <button class="act" type="button" id="bookbtn" aria-pressed="false" aria-controls="book">Livro tático</button>
           <button class="act" type="button" id="dellast" title="Backspace">Apagar último ⌫</button>
           <button class="act" type="button" id="undo" title="Ctrl+Z">Desfazer</button>
           <button class="act" type="button" id="clear">Limpar desenhos</button>
@@ -79,7 +121,21 @@ main.board-page{padding:10px}
           <button class="act" type="button" id="full" title="F">Tela cheia</button>
         </div>
       </div>
-      <div class="boardwrap" id="boardwrap"><canvas id="board" role="img" aria-label="Lousa do mapa"></canvas></div>
+      <form class="savebox" id="savebox" hidden>
+        <label>Nome da tática<input id="tacname" maxlength="80" required placeholder="Ex.: Execução B com 3 smokes" autocomplete="off"></label>
+        <div class="kinds" role="radiogroup" aria-label="Classe">
+          <label><input type="radio" name="kind" value="pistol"><span>Pistol</span></label>
+          <label><input type="radio" name="kind" value="armada" checked><span>Armada</span></label>
+          <label><input type="radio" name="kind" value="semi"><span>Semi</span></label>
+          <label><input type="radio" name="kind" value="eco"><span>Eco</span></label>
+        </div>
+        <label class="grow">Observação<input id="tacnote" maxlength="400" autocomplete="off"></label>
+        <button class="act main" type="submit">Salvar no livro</button>
+        <button class="act" type="button" id="savecancel">Cancelar</button>
+      </form>
+      <div class="boardwrap" id="boardwrap"><canvas id="board" role="img" aria-label="Lousa do mapa"></canvas>
+        <aside class="book" id="book" hidden aria-label="Livro tático"></aside>
+      </div>
       <p class="status" id="status" aria-live="polite"></p>
     </div>
   </div>
@@ -412,6 +468,112 @@ document.getElementById('png').onclick = () => {
 
 document.querySelectorAll('.side [data-side]').forEach(b => b.onclick = () => open(mapId, b.dataset.side));
 
+/* ---------- Livro tático ---------- */
+// Ver é livre (leitura pública do banco). Salvar e excluir pedem o login do admin.
+let fbm = null, tactics = [], bookAll = false;
+const KIND = { pistol: 'Pistol', armada: 'Armada', semi: 'Semi', eco: 'Eco' };
+const bookEl = document.getElementById('book');
+const saveBox = document.getElementById('savebox');
+
+const adminSession = async () => {
+  fbm ||= await import('./assets/firebase.js');
+  // espera o Firebase recuperar a sessão salva antes de pedir login
+  let u = await new Promise(r => { const off = fbm.fb.onAuth(x => { off(); r(x); }); });
+  if (!u) u = (await fbm.fb.signIn()).user;
+  const ok = (await fbm.fb.getDoc(fbm.fb.doc(fbm.db, 'admins', u.uid))).exists();
+  if (!ok) throw new Error('Só o admin salva ou exclui táticas.');
+  return fbm;
+};
+
+const loadTactics = async () => {
+  tactics = (await TFT.readCollection('tactics')).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+};
+
+const renderBook = () => {
+  const mapName = id => MAPS.find(m => m.id === id)?.name || id;
+  const list = bookAll ? tactics : tactics.filter(t => t.map === mapId);
+  const item = t => `<div class="tac">
+      <button class="open" type="button" data-tac="${esc(t.id)}"><b>${esc(t.name)}</b>
+        <small><span class="sd ${t.side === 'tr' ? 'tr' : 'ct'}">${t.side === 'tr' ? 'TR' : 'CT'}</span>${t.kind ? `<span class="kd">${esc(KIND[t.kind] || t.kind)}</span>` : ''}${esc(mapName(t.map))} · ${esc(new Date(t.createdAt).toLocaleDateString('pt-BR'))}</small>
+        ${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</button>
+      <button class="del" type="button" data-del="${esc(t.id)}">Excluir</button>
+    </div>`;
+  const groups = bookAll ? [...new Set(list.map(t => t.map))].map(id => `<h3>${esc(mapName(id))}</h3>${list.filter(t => t.map === id).map(item).join('')}`).join('') : list.map(item).join('');
+  bookEl.innerHTML = `<div class="bhead"><h2>Livro tático</h2><button class="act" type="button" id="bookclose">Fechar</button></div>
+    <div class="filter" role="group" aria-label="Quais táticas">
+      <button type="button" data-all="0" aria-pressed="${!bookAll}">${esc(mapName(mapId))}</button>
+      <button type="button" data-all="1" aria-pressed="${bookAll}">Todos os mapas</button>
+    </div>
+    ${groups || `<p class="none">Nenhuma tática salva${bookAll ? '' : ` na ${esc(mapName(mapId))}`}.</p>`}`;
+};
+
+const toggleBook = async show => {
+  bookEl.hidden = !show;
+  document.getElementById('bookbtn').setAttribute('aria-pressed', String(show));
+  if (!show) return;
+  bookEl.innerHTML = '<p class="none">Carregando…</p>';
+  try { await loadTactics(); renderBook(); } catch (err) { bookEl.innerHTML = `<p class="none">${esc(err.message)}</p>`; }
+};
+document.getElementById('bookbtn').onclick = () => toggleBook(bookEl.hidden);
+
+const applyTactic = t => {
+  const b = JSON.parse(t.board || '{}');
+  if (t.map !== mapId || t.side !== side) open(t.map, t.side);
+  snapshot();
+  state.players = b.players || state.players;
+  state.items = b.items || [];
+  save(); draw();
+  say(`Tática "${t.name}" na lousa. Ctrl+Z volta ao que estava.`);
+};
+
+bookEl.addEventListener('click', async e => {
+  if (e.target.closest('#bookclose')) { toggleBook(false); return; }
+  const f = e.target.closest('[data-all]');
+  if (f) { bookAll = f.dataset.all === '1'; renderBook(); return; }
+  const o = e.target.closest('[data-tac]');
+  if (o) { const t = tactics.find(x => x.id === o.dataset.tac); if (t) applyTactic(t); return; }
+  const d = e.target.closest('[data-del]');
+  if (!d) return;
+  if (!d.classList.contains('armed')) {
+    d.classList.add('armed'); d.textContent = 'Confirmar';
+    setTimeout(() => { d.classList.remove('armed'); d.textContent = 'Excluir'; }, 4000);
+    return;
+  }
+  d.disabled = true;
+  try {
+    const m = await adminSession();
+    await m.fb.deleteDoc(m.fb.doc(m.db, 'tactics', d.dataset.del));
+    await loadTactics(); renderBook();
+    say('Tática excluída do livro.');
+  } catch (err) { say(err.message); d.disabled = false; }
+});
+
+document.getElementById('savetac').onclick = () => {
+  if (!state.items.length) { say('Desenhe a ideia antes de salvar a tática.'); return; }
+  saveBox.hidden = false;
+  document.getElementById('tacname').focus();
+};
+document.getElementById('savecancel').onclick = () => { saveBox.hidden = true; };
+saveBox.onsubmit = async e => {
+  e.preventDefault();
+  const name = document.getElementById('tacname').value.trim();
+  if (!name) return;
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    const m = await adminSession();
+    await m.fb.setDoc(m.fb.doc(m.fb.collection(m.db, 'tactics')), {
+      name, notes: document.getElementById('tacnote').value.trim(), map: mapId, side,
+      kind: saveBox.querySelector('input[name=kind]:checked')?.value || 'armada',
+      board: JSON.stringify({ players: state.players, items: state.items }), createdAt: new Date().toISOString()
+    });
+    saveBox.hidden = true; saveBox.reset();
+    say(`Tática "${name}" salva no livro.`);
+    if (!bookEl.hidden) { await loadTactics(); renderBook(); }
+  } catch (err) {
+    say(err.code === 'auth/popup-closed-by-user' ? 'Login cancelado. A tática não foi salva.' : err.message);
+  } finally { btn.disabled = false; }
+};
+
 /* ---------- Mapa e lado ---------- */
 const mapTabs = document.getElementById('maptabs');
 function open(id, sd) {
@@ -422,6 +584,7 @@ function open(id, sd) {
   document.querySelectorAll('.side [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === sd)));
   history.replaceState(null, '', `#${id}-${sd}`);
   board.setAttribute('aria-label', `Lousa da ${curMap().name}, TFT de ${sd.toUpperCase()}`);
+  if (!bookEl.hidden && !bookAll) renderBook();
   draw();
 }
 
@@ -430,12 +593,19 @@ setColor(COLORS[0][0]);
 
 Promise.all([load('team'), load('maps')]).then(([team, maps]) => {
   P = Object.fromEntries(team.players.map(p => [p.id, p]));
-  MAPS = maps.maps;
-  mapTabs.innerHTML = MAPS.map(m => `<button type="button" role="tab" data-map="${esc(m.id)}" aria-selected="false">${esc(m.name)}</button>`).join('');
+  MAPS = maps.maps.filter(TFT.inRotation);
+  mapTabs.innerHTML = MAPS.map(m => `<button type="button" role="tab" data-map="${esc(m.id)}" aria-selected="false">${esc(m.name)} ${TFT.mapTag(m.status)}</button>`).join('');
   mapTabs.onclick = e => { const b = e.target.closest('[data-map]'); if (b) open(b.dataset.map, side); };
   const [h, hs] = location.hash.slice(1).split('-');
   open(MAPS.some(m => m.id === h) ? h : MAPS[0].id, hs === 'tr' ? 'tr' : 'ct');
   resize();
+  // Vindo do Livro tático: abre a tática pedida.
+  const want = new URLSearchParams(location.search).get('t');
+  if (want) loadTactics().then(() => {
+    const t = tactics.find(x => x.id === want);
+    if (t) applyTactic(t); else say('Essa tática não existe mais no livro.');
+    history.replaceState(null, '', `${location.pathname}#${mapId}-${side}`);
+  }).catch(err => say(err.message));
 }).catch(err => fail(document.getElementById('boardwrap'), err));
 }
 </script>

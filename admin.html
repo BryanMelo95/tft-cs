@@ -10,8 +10,9 @@
 <link rel="stylesheet" href="assets/site.css">
 <style>
 /* Cabeçalho da página e login */
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}
-.head h1{margin-inline-end:auto}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;margin:6px 0 18px;border-bottom:1px solid var(--line)}
+.head h1{padding-bottom:10px}
+.head #auth{margin-inline-start:auto;padding-bottom:10px}
 .who{display:flex;align-items:center;gap:10px}
 .who img{width:36px;height:36px;border-radius:50%}
 .who b{font-size:15px}
@@ -20,7 +21,8 @@
 #msg.err{border-color:var(--loss);background:#fde8e6;color:#7a1610}
 
 /* Submenu */
-.subnav{display:flex;gap:4px;margin:20px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.subnav{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.subnav[hidden]{display:none}
 .subnav::-webkit-scrollbar{display:none}
 .subnav button{flex:none;min-height:48px;padding:0 18px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font:700 20px "Barlow Condensed",sans-serif;margin-bottom:-1px}
 .subnav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand)}
@@ -113,6 +115,14 @@ label.f,.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight
 .empty{padding:22px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
 
 /* Posicionamento */
+.mthumb{width:56px;height:32px;flex:none;object-fit:cover;border-radius:5px}
+.vlist{display:grid;gap:8px;margin-top:12px}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.vrow b{min-width:110px;font-size:17px}
+.vrow .vn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#111;font-weight:700}
+.vrow .vn:empty{background:none}
+.vrow .seg span{min-height:38px;min-width:0;padding:0 12px;font-size:14px}
+.vrow .vmove{display:flex;gap:6px;margin-inline-start:auto}
 .posgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
 @media(max-width:1100px){.posgrid{grid-template-columns:1fr}}
 .radar-ed{position:relative;aspect-ratio:1;max-width:620px;width:100%;border-radius:12px;overflow:hidden;background:var(--radar);touch-action:none;user-select:none}
@@ -136,7 +146,9 @@ label.f,.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight
 .chk.small{font-size:14px;color:var(--mute);min-height:28px}
 
 /* Elenco */
-.avatar-prev{display:flex;align-items:center;gap:12px}
+.avatar-prev{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.avatar-prev label.b{display:inline-flex;align-items:center;cursor:pointer}
+.avatar-prev label.b:focus-within{outline:3px solid #f2c623;outline-offset:2px}
 .avatar-prev .dot{width:56px;height:56px;font-size:24px}
 </style>
 </head>
@@ -145,19 +157,18 @@ label.f,.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight
 <main class="wrap">
   <div class="head">
     <h1>Admin</h1>
-    <div id="auth"></div>
-  </div>
-  <p class="mute">Cadastro do site. O que for salvo aqui aparece no site na hora.</p>
-  <p id="msg" role="status" aria-live="polite"></p>
-  <div id="gate"></div>
-  <div id="app" hidden>
-    <section class="card" id="sec-import" hidden></section>
-    <div class="subnav" role="tablist" aria-label="Seções do admin">
+    <div class="subnav" id="subnav" role="tablist" aria-label="Seções do admin" hidden>
       <button role="tab" id="t-campeonatos" aria-controls="p-campeonatos" data-tab="campeonatos">Campeonatos<span class="count" id="n-campeonatos"></span></button>
       <button role="tab" id="t-jogos" aria-controls="p-jogos" data-tab="jogos">Jogos<span class="count" id="n-jogos"></span></button>
       <button role="tab" id="t-elenco" aria-controls="p-elenco" data-tab="elenco">Elenco<span class="count" id="n-elenco"></span></button>
       <button role="tab" id="t-posicionamento" aria-controls="p-posicionamento" data-tab="posicionamento">Posicionamento<span class="count" id="n-posicionamento"></span></button>
     </div>
+    <div id="auth"></div>
+  </div>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <div id="gate"></div>
+  <div id="app" hidden>
+    <section class="card" id="sec-import" hidden></section>
     <section role="tabpanel" id="p-campeonatos" aria-labelledby="t-campeonatos"></section>
     <section role="tabpanel" id="p-jogos" aria-labelledby="t-jogos" hidden></section>
     <section role="tabpanel" id="p-elenco" aria-labelledby="t-elenco" hidden></section>
@@ -193,6 +204,12 @@ let user = null, isAdmin = false;
 let tours = [], players = [], maps = [];
 let mapsInDb = false, vetoNotes = { pick: '', open: '', ban: '' };
 let posMap = '', posSide = 'ct';
+let missingMaps = [], vetoPlan = null, vetoDraft = null;
+// Estratégia padrão do capitão: tirar Mirage, Nuke e Ancient; depois tentar Dust2 e Inferno; sobrar Anubis e Cache.
+const DEFAULT_VETO = {
+  banOrder: [{ map: 'mirage', mode: 'ban' }, { map: 'nuke', mode: 'ban' }, { map: 'ancient', mode: 'ban' }, { map: 'dust2', mode: 'try' }, { map: 'inferno', mode: 'try' }],
+  keep: ['anubis', 'cache']
+};
 const drafts = {};          // rascunho por mapa, enquanto não salva
 let tab = 'campeonatos';
 let curTour = '';         // campeonato escolhido
@@ -205,7 +222,23 @@ const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 const val = (form, name) => (form.elements[name]?.value ?? '').trim();
 const num = v => (v === '' || v == null ? null : Number.isFinite(+v) ? +v : null);
 const httpsOrEmpty = v => (v && !safeUrl(v) ? null : v);
-const isAvatar = v => !v || safeUrl(v) || /^assets\/avatars\/[\w-]+\.(jpg|png|webp)$/.test(v);
+const isAvatar = v => !v || safeUrl(v) || /^assets\/avatars\/[\w-]+\.(jpg|png|webp)$/.test(v) || /^data:image\/(webp|jpeg|png);base64,/.test(v);
+
+// Corta a imagem em quadrado (centro) e reduz para size px, em WebP.
+const shrink = (file, size) => new Promise((ok, no) => {
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const s = Math.min(im.naturalWidth, im.naturalHeight);
+    c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    ok(c.toDataURL('image/webp', 0.85));
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); no(new Error('imagem inválida')); };
+  im.src = url;
+});
 const MAPS_FOR = { md1: 1, md3: 3, md5: 5 };
 const STATUS_PLAYER = { titular: 'Titular', reserva: 'Reserva', coach: 'Coach' };
 const byDateTime = (a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`);
@@ -242,22 +275,22 @@ const renderAuth = () => {
 
   $('gate').innerHTML = !user
     ? `<section class="card" style="margin-top:16px"><h2>Entrar</h2>
-        <p>Área do admin. Entre com a conta Google cadastrada.</p>
+
         <button class="b main" id="in" type="button">Entrar com Google</button></section>`
-    : isAdmin ? '' : `<section class="card" style="margin-top:16px"><p>Esta conta não é admin do site. Só a conta cadastrada pelo capitão consegue publicar.</p></section>`;
+    : isAdmin ? '' : `<section class="card" style="margin-top:16px"><p>Esta conta não é admin.</p></section>`;
   const inBtn = $('in');
   if (inBtn) inBtn.onclick = e => busy(e.target, () => fb.signIn());
 };
 
 fb.onAuth(async u => {
   user = u; isAdmin = false;
-  $('app').hidden = true;
+  $('app').hidden = true; $('subnav').hidden = true;
   if (u) {
     try { isAdmin = (await getDoc(doc(db, 'admins', u.uid))).exists(); }
     catch (err) { oops(err); }
   }
   renderAuth();
-  if (isAdmin) { await reload(); $('app').hidden = false; }
+  if (isAdmin) { await reload(); $('app').hidden = false; $('subnav').hidden = false; }
 });
 
 /* ---------- Abas ---------- */
@@ -291,17 +324,21 @@ const reload = async () => {
     tours = t.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     players = p.sort(byOrder);
     // Mapas: do banco; enquanto não forem importados, do arquivo data/maps.json.
-    const dbMaps = mDb.filter(x => x.id !== '_veto').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+    const dbMaps = mDb.filter(x => x.id !== '_veto').sort(TFT.byName);
+    const file = await fetch('data/maps.json', { cache: 'no-cache' }).then(r => r.json());
     mapsInDb = dbMaps.length > 0;
+    const v = mDb.find(x => x.id === '_veto') || {};
     if (mapsInDb) {
       maps = dbMaps;
-      const v = mDb.find(x => x.id === '_veto') || {};
       vetoNotes = { pick: v.pick || '', open: v.open || '', ban: v.ban || '' };
     } else {
-      const file = await fetch('data/maps.json', { cache: 'no-cache' }).then(r => r.json());
-      maps = file.maps || [];
+      maps = (file.maps || []).sort(TFT.byName);
       vetoNotes = { pick: '', open: '', ban: '', ...(file.veto_notes || {}) };
     }
+    // Mapas do arquivo que ainda não estão no banco (ex.: Train, Overpass, Vertigo, Cobblestone).
+    missingMaps = mapsInDb ? (file.maps || []).filter(f => !dbMaps.some(x => x.id === f.id)) : [];
+    vetoPlan = { banOrder: v.banOrder?.length ? v.banOrder : DEFAULT_VETO.banOrder, keep: v.keep?.length ? v.keep : DEFAULT_VETO.keep };
+    vetoDraft = null;
     if (!tours.some(x => x.id === curTour)) curTour = tours[0]?.id || '';
     if (!tours.length) tourNew = true;
   } catch (err) { oops(err); }
@@ -352,7 +389,7 @@ const renderTours = () => {
     </div>
     <form class="editor" id="tform">
       <h2>${t ? esc(t.name) : 'Novo campeonato'}</h2>
-      <p class="sub">${t ? period(t) : 'Preencha os dados e crie. Depois, lance os jogos na aba Jogos.'}</p>
+      ${t ? `<p class="sub">${period(t)}</p>` : ''}
       <fieldset class="g"><legend>Informações</legend>
         <label class="f c4">Nome<input name="name" required maxlength="120" value="${esc(t?.name)}" placeholder="Ex.: Gold Cup · Season 10"></label>
         <label class="f c2">Organização<input name="organizer" maxlength="120" value="${esc(t?.organizer)}" placeholder="Ex.: Avelar Copas CS2"></label>
@@ -367,7 +404,7 @@ const renderTours = () => {
         <div class="chips c6">${players.map(p => `<label class="chip"><input type="checkbox" name="lineup" value="${esc(p.id)}"${lineup.has(p.id) ? ' checked' : ''}><span>${dot(p, true)}${esc(p.name)}</span></label>`).join('')}</div>
       </fieldset>
       <fieldset class="g"><legend>Observações</legend>
-        <label class="f c6"><span class="hint">Aparece no card do campeonato</span><textarea name="notes" maxlength="2000">${esc(t?.notes)}</textarea></label>
+        <label class="f c6"><textarea name="notes" aria-label="Observações" maxlength="2000">${esc(t?.notes)}</textarea></label>
       </fieldset>
       <div class="actions">
         <button class="b main" type="submit">${t ? 'Salvar campeonato' : 'Criar campeonato'}</button>
@@ -450,7 +487,7 @@ const readMaps = f => readMapsRaw(f).filter((m, i) => {
 const RES_TEXT = { v: 'Vitória', d: 'Derrota', e: 'Empate' };
 const previewText = (fmt, mapsList) => {
   const s = series({ format: fmt, maps: mapsList.filter(m => m.us !== null && m.them !== null) });
-  if (!Number.isFinite(s.us)) return '<span class="hint">O placar aparece aqui conforme você preenche os mapas.</span>';
+  if (!Number.isFinite(s.us)) return '<span class="big">TFT – × –</span>';
   return `<span class="big">TFT ${s.us} × ${s.them}</span><span>${s.r ? `<b class="res ${s.r}">${RES_TEXT[s.r]}</b>` : 'série em andamento'}</span>`;
 };
 
@@ -476,7 +513,7 @@ const renderGames = () => {
       <label class="f">Campeonato<select id="gtour">${tours.map(x => `<option value="${esc(x.id)}"${x.id === curTour ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <button class="b main" type="button" id="gnew">Lançar jogo</button>
     </div>
-    <div class="split wide">
+    <div class="${matchMode ? 'split wide' : ''}">
       <div class="games">
         ${list.length ? list.map(x => {
           const s = series(x);
@@ -504,7 +541,7 @@ const renderGames = () => {
         <fieldset class="g"><legend>Mapas e placar</legend>
           <div class="maprows c6" id="maprows">${mapRows(fmt, ms?.maps)}</div>
           <div class="preview c6" id="preview">${previewText(fmt, ms?.maps || [])}</div>
-          <p class="hint c6">Placar de rounds de cada mapa. O que ainda não foi jogado fica em branco.</p>
+
         </fieldset>
         <fieldset class="g"><legend>Partida</legend>
           <label class="f c6">Link da sala (FACEIT)<input name="link" type="url" placeholder="https://www.faceit.com/..." value="${esc(m?.link)}"></label>
@@ -518,7 +555,7 @@ const renderGames = () => {
           <button class="b main" type="submit">${m ? 'Salvar jogo' : 'Lançar jogo'}</button>
           <button class="b" type="button" id="mcancel">Cancelar</button>
         </div>
-      </form>` : `<div class="editor"><h2>Jogos</h2><p class="sub">Escolha um jogo para editar, ou clique em <b>Lançar jogo</b> para cadastrar um novo.</p></div>`}
+      </form>` : ''}
     </div>`;
 
   enhanceSelects(el);
@@ -597,23 +634,42 @@ const renderPos = () => {
     });
     return;
   }
-  if (!maps.some(m => m.id === posMap)) posMap = maps[0].id;
+  if (posMap !== '__veto' && !maps.some(m => m.id === posMap)) posMap = maps[0].id;
+  const sideList = `<div class="side">
+      ${missingMaps.length ? `<button class="b main block" type="button" id="addMaps">Adicionar ${esc(missingMaps.map(m => m.name).join(', '))}</button>` : ''}
+      <button class="item" type="button" data-map="__veto" aria-current="${posMap === '__veto'}"><span class="grow"><b>Ordem do veto</b></span></button>
+      ${maps.map(m => { const cur = drafts[m.id] || m; return `<button class="item" type="button" data-map="${esc(m.id)}" aria-current="${m.id === posMap}">
+        <img class="mthumb" src="assets/maps/${esc(m.id)}.webp" alt="">
+        <span class="grow"><b>${esc(m.name)}${isDirty(m.id) ? ' <span class="hint">· não salvo</span>' : ''}</b><small>${TFT.inRotation(cur) ? 'Na rotação' : 'Fora da rotação'}</small></span>
+        ${TFT.mapTag(cur.status)}
+      </button>`; }).join('')}
+    </div>`;
+  const bindSide = () => {
+    el.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { posMap = b.dataset.map; renderPos(); });
+    const add = $('addMaps');
+    if (add) add.onclick = () => busy(add, async () => {
+      const b = writeBatch(db);
+      missingMaps.forEach(m => { const { id, ...rest } = m; b.set(doc(db, 'maps', id), { ...rest, rotation: false }); });
+      await b.commit();
+      say(`${missingMaps.map(m => m.name).join(', ')} adicionados, fora da rotação.`);
+      await reload();
+    });
+  };
+
+  if (posMap === '__veto') { el.innerHTML = `<div class="split">${sideList}<div class="editor" id="vetoed"></div></div>`; bindSide(); renderVetoEditor(); return; }
+
   const d = draftOf(posMap);
   const spots = d[posSide] || (d[posSide] = []);
   const inMap = id => spots.find(s => s.p === id);
 
   el.innerHTML = `<div class="split">
-    <div class="side">
-      ${maps.map(m => `<button class="item" type="button" data-map="${esc(m.id)}" aria-current="${m.id === posMap}">
-        <span class="grow"><b>${esc(m.name)}${isDirty(m.id) ? ' <span class="hint">· não salvo</span>' : ''}</b><small>${esc((VETO.find(v => v[0] === (drafts[m.id] || m).status) || [])[1] || '')}</small></span>
-        ${TFT.badge(TFT.MAP_STATUS, (drafts[m.id] || m).status)}
-      </button>`).join('')}
-    </div>
+    ${sideList}
     <form class="editor" id="posform">
       <h2>${esc(d.name)}</h2>
-      <p class="sub">Arraste os jogadores no radar. A página Posicionamento e o Mapa tático usam o que for salvo aqui.</p>
-      <fieldset class="g"><legend>Veto</legend>
+
+      <fieldset class="g"><legend>Classificação</legend>
         <div class="f c6">${seg('status', VETO, d.status)}</div>
+        <div class="f c6">${seg('rotation', [['1', 'Na rotação'], ['0', 'Fora da rotação']], TFT.inRotation(d) ? '1' : '0')}</div>
       </fieldset>
       <fieldset class="g"><legend>Posições</legend>
         <div class="f c6">${seg('side', [['ct', 'CT'], ['tr', 'TR']], posSide)}</div>
@@ -646,8 +702,9 @@ const renderPos = () => {
   </div>`;
 
   const f = $('posform');
-  el.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { posMap = b.dataset.map; renderPos(); });
+  bindSide();
   f.querySelectorAll('input[name=status]').forEach(r => r.onchange = () => { d.status = r.value; renderPos(); });
+  f.querySelectorAll('input[name=rotation]').forEach(r => r.onchange = () => { d.rotation = r.value === '1'; renderPos(); });
   f.querySelectorAll('input[name=side]').forEach(r => r.onchange = () => { posSide = r.value; renderPos(); });
   f.elements.note.oninput = e => { d['note_' + posSide] = e.target.value; };
 
@@ -704,7 +761,7 @@ const renderPos = () => {
       const { id, ...rest } = d;
       const b = writeBatch(db);
       b.set(doc(db, 'maps', id), rest);
-      b.set(doc(db, 'maps', '_veto'), veto);
+      b.set(doc(db, 'maps', '_veto'), veto, { merge: true });
       await b.commit();
       delete drafts[id];
       say(`${d.name} salvo. O site e o mapa tático já usam as posições novas.`);
@@ -713,6 +770,64 @@ const renderPos = () => {
   };
 };
 const P_ = id => players.find(p => p.id === id);
+
+// Ordem do veto: cada mapa da rotação é Banir, Tentar banir, Manter (para sobrar) ou Fora do plano.
+const ROLES = [['ban', 'Banir'], ['try', 'Tentar banir'], ['keep', 'Manter'], ['none', 'Fora do plano']];
+const renderVetoEditor = () => {
+  const box = $('vetoed');
+  const d = vetoDraft ||= clone(vetoPlan);
+  const rot = maps.filter(TFT.inRotation);
+  const role = id => (d.keep.includes(id) ? 'keep' : d.banOrder.find(s => s.map === id)?.mode || 'none');
+  const ordered = [...d.banOrder.map(s => s.map).filter(id => rot.some(m => m.id === id)),
+    ...d.keep.filter(id => rot.some(m => m.id === id)),
+    ...rot.map(m => m.id).filter(id => role(id) === 'none')];
+  const name = id => maps.find(m => m.id === id)?.name || id;
+  const dirty = JSON.stringify(d) !== JSON.stringify(vetoPlan);
+  box.innerHTML = `<h2>Ordem do veto</h2>
+    <div class="vlist">${ordered.map(id => {
+      const i = d.banOrder.findIndex(s => s.map === id);
+      return `<div class="vrow" data-v="${esc(id)}">
+        <span class="vn">${i >= 0 ? i + 1 : ''}</span>
+        <img class="mthumb" src="assets/maps/${esc(id)}.webp" alt=""><b>${esc(name(id))}</b>
+        ${seg(`role-${id}`, ROLES, role(id))}
+        ${i >= 0 ? `<span class="vmove"><button class="b small" type="button" data-up="${esc(id)}"${i === 0 ? ' disabled' : ''}>Subir</button><button class="b small" type="button" data-down="${esc(id)}"${i === d.banOrder.length - 1 ? ' disabled' : ''}>Descer</button></span>` : ''}
+      </div>`;
+    }).join('')}</div>
+    <div class="actions">
+      <button class="b main" type="button" id="vetosave"${dirty ? '' : ' disabled'}>Salvar ordem do veto</button>
+      <button class="b" type="button" id="vetoundo"${dirty ? '' : ' disabled'}>Descartar alterações</button>
+    </div>`;
+
+  box.onchange = e => {
+    const m = e.target.name?.match(/^role-(.+)$/); if (!m) return;
+    const id = m[1], r = e.target.value;
+    d.keep = d.keep.filter(x => x !== id);
+    const at = d.banOrder.findIndex(s => s.map === id);
+    if (r === 'ban' || r === 'try') {
+      if (at >= 0) d.banOrder[at].mode = r; else d.banOrder.push({ map: id, mode: r });
+    } else {
+      if (at >= 0) d.banOrder.splice(at, 1);
+      if (r === 'keep') d.keep.push(id);
+    }
+    renderVetoEditor();
+  };
+  box.onclick = e => {
+    const up = e.target.closest('[data-up]'), down = e.target.closest('[data-down]');
+    const id = (up || down)?.dataset[up ? 'up' : 'down'];
+    if (id) {
+      const i = d.banOrder.findIndex(s => s.map === id), j = up ? i - 1 : i + 1;
+      if (j >= 0 && j < d.banOrder.length) [d.banOrder[i], d.banOrder[j]] = [d.banOrder[j], d.banOrder[i]];
+      renderVetoEditor();
+      return;
+    }
+    if (e.target.id === 'vetoundo') { vetoDraft = null; renderVetoEditor(); return; }
+    if (e.target.id === 'vetosave') busy(e.target, async () => {
+      await setDoc(doc(db, 'maps', '_veto'), { banOrder: d.banOrder, keep: d.keep }, { merge: true });
+      say('Ordem do veto salva. O Livro tático já mostra a nova ordem.');
+      await reload();
+    });
+  };
+};
 
 /* ---------- Elenco ---------- */
 const renderTeam = () => {
@@ -736,8 +851,11 @@ const renderTeam = () => {
         <div class="f c6"><span>Situação</span>${seg('status', Object.entries(STATUS_PLAYER), p?.status || 'titular')}</div>
       </fieldset>
       <fieldset class="g"><legend>Foto e cor</legend>
-        <div class="avatar-prev c6" id="avprev">${dot(preview, true)}<span class="hint">Prévia de como aparece no site</span></div>
-        <label class="f c4">Endereço da foto<input name="avatar" value="${esc(p?.avatar)}" placeholder="https://..."></label>
+        <div class="avatar-prev c4" id="avprev">${dot(preview, true)}
+          <label class="b">Enviar foto<input type="file" id="photo" accept="image/*" class="sr-only"></label>
+          <button class="b" type="button" id="nophoto"${preview.avatar ? '' : ' hidden'}>Remover foto</button>
+          <input type="hidden" name="avatar" value="${esc(p?.avatar || '')}">
+        </div>
         <label class="f c2">Cor<input name="color" type="color" value="${esc(preview.color)}"></label>
       </fieldset>
       <fieldset class="g"><legend>Perfis</legend>
@@ -749,7 +867,7 @@ const renderTeam = () => {
         <button class="b" type="button" id="plcancel">Cancelar</button>
         ${p ? '<button class="b danger" type="button" id="pldel">Excluir player</button>' : ''}
       </div>
-    </form>` : `<div class="editor"><h2>Elenco</h2><p class="sub">Escolha um player para editar, ou clique em <b>Novo player</b>.</p></div>`}
+    </form>` : ''}
   </div>`;
 
   $('pnew').onclick = () => { playerMode = 'new'; renderTeam(); $('plform').querySelector('[name=name]').focus(); };
@@ -764,7 +882,18 @@ const renderTeam = () => {
   const refresh = () => {
     $('avprev').firstElementChild.outerHTML = dot({ name: val(f, 'name') || '?', color: val(f, 'color'), avatar: isAvatar(val(f, 'avatar')) ? val(f, 'avatar') : '' }, true);
   };
-  ['name', 'avatar', 'color'].forEach(n => f.elements[n].addEventListener('input', refresh));
+  ['name', 'color'].forEach(n => f.elements[n].addEventListener('input', refresh));
+  // Foto: reduzida para 160 px no navegador e guardada no próprio cadastro (sem serviço de arquivos).
+  $('photo').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      f.elements.avatar.value = await shrink(file, 160);
+      $('nophoto').hidden = false;
+      refresh();
+    } catch { say('Não consegui ler essa imagem. Tente um JPG ou PNG.', true); }
+    e.target.value = '';
+  };
+  $('nophoto').onclick = () => { f.elements.avatar.value = ''; $('nophoto').hidden = true; refresh(); };
 
   const del = $('pldel');
   if (del) del.onclick = () => {
@@ -777,7 +906,7 @@ const renderTeam = () => {
     const faceit = httpsOrEmpty(val(f, 'faceit')), steam = httpsOrEmpty(val(f, 'steam'));
     if (faceit === null || steam === null) { say('Os links precisam começar com https://', true); return; }
     const avatar = val(f, 'avatar');
-    if (!isAvatar(avatar)) { say('O endereço da foto precisa começar com https://', true); return; }
+    if (!isAvatar(avatar)) { say('Foto inválida. Envie a imagem de novo.', true); return; }
     const data = {
       name: val(f, 'name'), aka: val(f, 'aka'), role: val(f, 'role'), status: val(f, 'status'),
       color: val(f, 'color'), order: num(val(f, 'order')) ?? players.length, avatar, links: { faceit, steam }

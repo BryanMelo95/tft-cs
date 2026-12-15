@@ -11,17 +11,8 @@
 main.wrap{padding-top:18px}
 .pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
 
-/* Coluna dos mapas, agrupada pelo veto */
-.maps{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:14px}
-.grp h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 6px;color:var(--mute)}
-.grp h2::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--k)}
-.grp small{display:block;color:var(--mute);font-size:13px;margin:4px 2px 0}
-.mapbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 14px;margin-bottom:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left}
-.mapbtn:hover{border-color:var(--brand)}
-.mapbtn[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
-.mapbtn .st{font-size:12px}
-.sumbtn{border-top:1px solid var(--line);padding-top:14px}
-.sumbtn .mapbtn{box-shadow:none;justify-content:flex-start}
+/* Coluna dos mapas */
+.maps{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px}
 
 /* Mapa aberto */
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
@@ -64,8 +55,7 @@ main.wrap{padding-top:18px}
 @media(max-width:1100px){.view{grid-template-columns:1fr}}
 @media(max-width:760px){
   .pgrid{grid-template-columns:1fr}
-  .maps{position:static;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;gap:12px}
-  .grp{min-width:160px}
+  .maps{position:static;grid-auto-flow:column;grid-auto-columns:180px;overflow-x:auto}
 }
 </style>
 </head>
@@ -87,16 +77,14 @@ header();
 
 const start = ({ team, data }) => {
   const P = Object.fromEntries(team.players.map(p => [p.id, p]));
-  const ORDER = team.players.map(p => p.id);
-  const MAPS = data.maps;
+  const MAPS = data.maps.filter(TFT.inRotation);
   const byId = id => MAPS.find(m => m.id === id);
   const nav = document.getElementById('maps');
   const view = document.getElementById('view');
   let side = 'ct';
 
   // Menu só com o nome dos mapas; a classificação aparece quando o mapa é aberto.
-  nav.innerHTML = `<div class="grp">${MAPS.map(m => `<button class="mapbtn" type="button" role="tab" data-id="${esc(m.id)}" aria-selected="false">${esc(m.name)}</button>`).join('')}</div>
-    <div class="sumbtn"><button class="mapbtn" type="button" role="tab" data-id="resumo" aria-selected="false">Resumo das posições</button></div>`;
+  nav.innerHTML = MAPS.map(m => TFT.mapCard(m, `role="tab" data-id="${esc(m.id)}" aria-selected="false"`)).join('');
   const vetoNote = st => data.veto_notes?.[st === 'insta' ? 'ban' : st] || '';
 
   const renderMap = m => {
@@ -122,33 +110,18 @@ const start = ({ team, data }) => {
     </div>`;
   };
 
-  // Planilha: só players que têm posição em algum mapa; célula vazia fica em branco.
-  const renderSummary = () => {
-    const has = id => MAPS.some(m => ['ct', 'tr'].some(s => (m[s] || []).some(r => r.p === id)));
-    const rows = ORDER.filter(id => P[id] && has(id));
-    const cell = (m, id) => ['ct', 'tr'].map(s => {
-      const pos = (m[s] || []).find(r => r.p === id)?.pos;
-      return pos ? `<p><i class="${s}">${s.toUpperCase()}</i>${esc(pos)}</p>` : '';
-    }).join('') || '<span class="none">—</span>';
-    view.innerHTML = `<div class="head"><h2>Resumo das posições</h2></div>
-      <div class="sheet"><table>
-        <thead><tr><th scope="col">Player</th>${MAPS.map(m => `<th scope="col">${esc(m.name)}${badge(MAP_STATUS, m.status)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(id => `<tr><th scope="row">${dot(P[id], true)}${esc(P[id].name)}</th>${MAPS.map(m => `<td>${cell(m, id)}</td>`).join('')}</tr>`).join('')}</tbody>
-      </table></div>`;
-  };
-
   const route = () => {
     const [id, s] = location.hash.slice(1).split('-');
     side = s === 'tr' ? 'tr' : 'ct';
-    const target = id === 'resumo' ? 'resumo' : (byId(id) || MAPS[0]).id;
-    nav.querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === target)));
-    if (target === 'resumo') renderSummary(); else renderMap(byId(target));
+    const m = byId(id) || MAPS[0];
+    nav.querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === m.id)));
+    renderMap(m);
   };
   const current = () => nav.querySelector('[aria-selected=true]')?.dataset.id;
 
   nav.addEventListener('click', e => {
     const b = e.target.closest('[data-id]');
-    if (b) location.hash = b.dataset.id === 'resumo' ? 'resumo' : `${b.dataset.id}-${side}`;
+    if (b) location.hash = `${b.dataset.id}-${side}`;
   });
   nav.addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

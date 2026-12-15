@@ -26,6 +26,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Livro tático: táticas desenhadas no Mapa tático.
+    match /tactics/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
