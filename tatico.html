@@ -46,7 +46,7 @@ main.board-page{padding:10px}
 .act:hover{border-color:var(--brand)}
 .act.on{border-color:var(--brand);color:#fff}
 .boardwrap{position:relative;display:flex;justify-content:center}
-.act.main{background:var(--brand);border-color:var(--brand);color:#111}
+.act.primary{background:var(--brand);border-color:var(--brand);color:#111}
 .act[aria-pressed=true]{border-color:var(--brand);color:#fff}
 
 /* Salvar tática */
@@ -121,7 +121,7 @@ main.board-page{padding:10px}
           <button type="button" data-side="tr" aria-pressed="false">TR</button>
         </div>
         <div class="acts">
-          <button class="act main" type="button" id="savetac">Salvar tática</button>
+          <button class="act primary" type="button" id="savetac">Salvar tática</button>
           <button class="act" type="button" id="bookbtn" aria-pressed="false" aria-controls="book">Livro tático</button>
           <button class="act" type="button" id="dellast" title="Backspace">Apagar último ⌫</button>
           <button class="act" type="button" id="undo" title="Ctrl+Z">Desfazer</button>
@@ -141,7 +141,7 @@ main.board-page{padding:10px}
           <label><input type="radio" name="kind" value="eco"><span>Eco</span></label>
         </div>
         <label class="grow">Observação<input id="tacnote" maxlength="400" autocomplete="off"></label>
-        <button class="act main" type="submit">Salvar no livro</button>
+        <button class="act primary" type="submit">Salvar no livro</button>
         <button class="act" type="button" id="savecancel">Cancelar</button>
       </form>
       <div class="boardwrap" id="boardwrap"><canvas id="board" role="img" aria-label="Lousa do mapa"></canvas>
