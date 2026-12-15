@@ -13,6 +13,7 @@
 .tools label.grow{flex:1 1 260px}
 .tools input,.tools select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px}
 .tools input:focus,.tools select:focus{border-color:var(--brand)}
+.tools .sel{min-width:190px}
 .count{margin:10px 0 0}
 .tour{margin-top:18px}
 .tour-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -115,6 +116,7 @@ const pagerEl = document.getElementById('pager');
 
 stEl.insertAdjacentHTML('beforeend', Object.entries(TOURNAMENT_STATUS)
   .map(([k, s]) => `<option value="${esc(k)}">${esc(s.label)}</option>`).join(''));
+TFT.enhanceSelects(document.querySelector('.tools'));
 
 Promise.all([load('tournaments'), load('team'), load('maps')]).then(([tours, team, maps]) => {
   const P = Object.fromEntries(team.players.map(p => [p.id, p]));

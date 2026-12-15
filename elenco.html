@@ -8,7 +8,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-.player{display:flex;gap:14px;align-items:flex-start;border-top:5px solid var(--c)}
+#players{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:1fr}
+.player{display:flex;gap:14px;align-items:flex-start;border-top:5px solid var(--c);height:100%}
+.player>div{display:flex;flex-direction:column;align-self:stretch;flex:1;min-width:0}
+.player .links{margin-top:auto;padding-top:10px}
 .player .dot{width:64px;height:64px;font-size:26px}
 .player h3{margin:0}
 .player p{margin:2px 0 0}

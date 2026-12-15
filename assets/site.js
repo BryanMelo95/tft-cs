@@ -156,5 +156,103 @@ const TFT = (() => {
     el.innerHTML = `<p class="err">${esc(err.message)} Se você abriu o arquivo direto do computador, abra pelo endereço do site.</p>`;
   };
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail };
+  // Lista de opções desenhada no padrão do site, por cima do <select> nativo.
+  // O <select> continua no formulário (escondido) e recebe o valor e o evento "change";
+  // o botão faz o papel de combobox, com teclado (setas, Home/End, Enter, Espaço, Esc).
+  let openSel = null;
+  let selSeq = 0;
+  const closeSel = (focus = false) => {
+    if (!openSel) return;
+    const w = openSel;
+    openSel = null;
+    w.classList.remove('open');
+    const b = w.querySelector('.sel-btn');
+    b.setAttribute('aria-expanded', 'false');
+    b.removeAttribute('aria-activedescendant');
+    if (focus) b.focus();
+  };
+  document.addEventListener('click', e => { if (openSel && !openSel.contains(e.target)) closeSel(); });
+
+  const enhanceSelects = (root = document) => root.querySelectorAll('select:not([data-sel])').forEach(sel => {
+    sel.dataset.sel = '1';
+    const id = `sel${++selSeq}`;
+    const wrap = document.createElement('div');
+    wrap.className = 'sel';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sel-btn';
+    btn.setAttribute('role', 'combobox');
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', id);
+    const list = document.createElement('ul');
+    list.className = 'sel-list';
+    list.id = id;
+    list.setAttribute('role', 'listbox');
+    sel.parentNode.insertBefore(wrap, sel);
+    // O botão vem antes do <select> para o <label> em volta apontar para ele.
+    wrap.append(btn, list, sel);
+    sel.hidden = true;
+    sel.tabIndex = -1;
+
+    let active = 0;
+    const paint = () => { btn.innerHTML = `<span>${esc(sel.selectedOptions[0]?.text ?? '')}</span>`; };
+    const build = () => {
+      list.innerHTML = [...sel.options].map((o, i) =>
+        `<li role="option" id="${id}-${i}" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' aria-disabled="true"' : ''}>${esc(o.text)}</li>`).join('');
+    };
+    const setActive = (i, scroll = true) => {
+      const items = list.children;
+      if (!items.length) return;
+      active = Math.max(0, Math.min(items.length - 1, i));
+      [...items].forEach((li, k) => li.classList.toggle('active', k === active));
+      btn.setAttribute('aria-activedescendant', items[active].id);
+      if (scroll) items[active].scrollIntoView({ block: 'nearest' });
+    };
+    const open = () => {
+      closeSel();
+      build();
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      openSel = wrap;
+      setActive(Math.max(0, sel.selectedIndex));
+    };
+    const choose = i => {
+      if (!sel.options[i] || sel.options[i].disabled) return;
+      if (sel.selectedIndex !== i) {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      paint();
+      closeSel(true);
+    };
+
+    btn.addEventListener('click', () => (wrap.classList.contains('open') ? closeSel() : open()));
+    list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) choose(+li.dataset.i); });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li'); if (li && +li.dataset.i !== active) setActive(+li.dataset.i, false); });
+    btn.addEventListener('keydown', e => {
+      const isOpen = wrap.classList.contains('open');
+      const n = sel.options.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!isOpen) open(); else setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if ((e.key === 'Home' || e.key === 'End') && isOpen) {
+        e.preventDefault();
+        setActive(e.key === 'Home' ? 0 : n - 1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (isOpen) choose(active); else open();
+      } else if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSel(true);
+      } else if (e.key === 'Tab' && isOpen) {
+        closeSel();
+      }
+    });
+    sel.addEventListener('change', paint);
+    paint();
+  });
+
+  return { MAP_STATUS, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail, enhanceSelects };
 })();
