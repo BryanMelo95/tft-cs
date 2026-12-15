@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8766
-ORIGINS = {"https://bryanmelo95.github.io", "http://localhost:8765", "http://127.0.0.1:8765"}
+ORIGINS = {"https://tft-cs.vercel.app", "https://bryanmelo95.github.io", "http://localhost:8765", "http://127.0.0.1:8765"}
 LOCK = threading.Lock()  # uma importação por vez
 
 

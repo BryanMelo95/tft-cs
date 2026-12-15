@@ -1,0 +1,9 @@
+ferramentas
+*.bat
+CLAUDE.md
+README.md
+firestore.rules
+PASSAGEM-PARA-VSCODE.md
+tft-site.zip
+.env*
+.vercel

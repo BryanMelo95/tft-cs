@@ -1,6 +1,6 @@
 # TFT — contexto do projeto
 
-Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado no GitHub Pages (https://bryanmelo95.github.io/tft-cs/). **O site público não tem login.** Só o capitão publica, pela página `admin.html` (fora do menu), com o Google dele (decisão do capitão, 15/12/2026).
+Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado na **Vercel pessoal do capitão** (https://tft-cs.vercel.app, projeto `tft-cs` no time "Bryan Melo's projects", ligado ao GitHub: cada push no `main` publica). O GitHub Pages (https://bryanmelo95.github.io/tft-cs/) segue no ar como reserva até ser desligado. **O site público não tem login.** Só o capitão publica, pela página `admin.html` (fora do menu), com o Google dele (decisão do capitão, 15/12/2026).
 
 ## Como funciona
 - HTML + CSS + JS puro, sem build e sem dependências. Fontes do Google Fonts; SDK do Firebase pelo CDN só na página Admin.
@@ -57,3 +57,4 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Tática em edição: abrir uma tática (livro ou gaveta) entra no modo de edição — faixa "Editando a tática X", botão "Salvar edição" (atualiza o mesmo documento, com `updatedAt`), formulário já preenchido com nome, classe e observação, "Salvar como nova" e "Sair da edição". Trocar de mapa/lado sai da edição.
 - Livro: card e tática aberta mostram o que a tática usa (smokes, molotovs, flashes, HEs, setas).
 - Molotov: mesmo desenho da smoke, em laranja, sem a bolinha do meio (pedido do capitão).
+- Vercel: `vercel.json` com `cleanUrls` (endereços sem .html; o antigo redireciona), `/data/*` sem cache e `/assets/*` com 1 h. `.vercelignore` tira ferramentas, .bat, docs e `.env*` da publicação. A Vercel conectada ao **conector do Claude** é a da Soccius (adm@soccius.com) — não usar para este site; a linha de comando local está logada na conta pessoal `bryanmelo95` (escopo `bryan-melos-projects`). Firebase: `tft-cs.vercel.app` autorizado no login; importador local aceita a origem da Vercel.
