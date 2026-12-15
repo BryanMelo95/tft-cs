@@ -1,0 +1,124 @@
+{
+ "veto_notes": {"pick": "", "open": "", "ban": "Mirage é insta-ban. Mesmo que um deles possa vir, não deixamos jogar."},
+ "maps": [
+  {"id": "anubis", "name": "Anubis", "status": "pick",
+   "tags": [{"side": "ct", "x": 61, "y": 18}, {"side": "tr", "x": 48, "y": 95}],
+   "ct": [
+    {"p": "elvis", "x": 73, "y": 27, "pos": "A"},
+    {"p": "zoio", "x": 55, "y": 47, "pos": "Meio"},
+    {"p": "don", "x": 57, "y": 33, "pos": "Meio"},
+    {"p": "paradise", "x": 31, "y": 49, "pos": "B"},
+    {"p": "ferked", "x": 40, "y": 39, "pos": "B — conector"}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 79, "y": 62, "pos": "A"},
+    {"p": "zoio", "x": 22, "y": 62, "pos": "Fundo — parado, marcando"},
+    {"p": "don", "x": 50, "y": 68, "pos": "Meio — rodando", "rotacao": true},
+    {"p": "ferked", "x": 55, "y": 57, "pos": "Água (Nilo)"},
+    {"p": "paradise", "x": 66, "y": 57, "pos": "Água (Nilo)"}
+   ]
+  },
+  {"id": "cache", "name": "Cache", "status": "pick", "note_tr": "Start com 4 colados no meio / A. Depois do start, vale o que for passado.",
+   "tags": [{"side": "ct", "x": 9, "y": 38}, {"side": "tr", "x": 90, "y": 55}],
+   "ct": [
+    {"p": "elvis", "x": 31, "y": 27, "pos": "A — fixo"},
+    {"p": "zoio", "x": 30, "y": 43, "pos": "Rua A / meio"},
+    {"p": "don", "x": 35, "y": 51, "pos": "Janela — rotação, todos os lados", "rotacao": true},
+    {"p": "paradise", "x": 31, "y": 78, "pos": "B — fixo"},
+    {"p": "ferked", "x": 42, "y": 69, "pos": "B — quem vira"}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 66, "y": 74, "pos": "Marca B"},
+    {"p": "zoio", "x": 58, "y": 47, "pos": "Meio / A — colado"},
+    {"p": "ferked", "x": 70, "y": 47, "pos": "Meio / A — colado"},
+    {"p": "paradise", "x": 61, "y": 57, "pos": "Meio / A — colado"},
+    {"p": "don", "x": 77, "y": 50, "pos": "Meio / A — colado"}
+   ]
+  },
+  {"id": "dust2", "name": "Dust2", "status": "open",
+   "tags": [{"side": "ct", "x": 61, "y": 16}, {"side": "tr", "x": 38, "y": 94}],
+   "ct": [
+    {"p": "elvis", "x": 14, "y": 24, "pos": "B"},
+    {"p": "paradise", "x": 36, "y": 24, "pos": "Meio B — rotaciona B"},
+    {"p": "don", "x": 82, "y": 21, "pos": "Varanda"},
+    {"p": "ferked", "x": 71, "y": 29, "pos": "A"},
+    {"p": "zoio", "x": 87, "y": 36, "pos": "Fundo"}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 14, "y": 60, "pos": "Escuro alto"},
+    {"p": "zoio", "x": 66, "y": 72, "pos": "Fundo — antes das portas, marcando"},
+    {"p": "don", "x": 46, "y": 71, "pos": "Meio — AWP, joga no mapa", "rotacao": true},
+    {"p": "ferked", "x": 44, "y": 58, "pos": "Meio"},
+    {"p": "paradise", "x": 53, "y": 47, "pos": "Meio"}
+   ]
+  },
+  {"id": "inferno", "name": "Inferno", "status": "open",
+   "tags": [{"side": "ct", "x": 89, "y": 24}, {"side": "tr", "x": 10, "y": 58}],
+   "ct": [
+    {"p": "elvis", "x": 47, "y": 21, "pos": "B"},
+    {"p": "zoio", "x": 59, "y": 21, "pos": "B — CT (onde smokam)"},
+    {"p": "don", "x": 77, "y": 50, "pos": "Rotação — todos os lados", "rotacao": true},
+    {"p": "paradise", "x": 81, "y": 66, "pos": "A"},
+    {"p": "ferked", "x": 70, "y": 73, "pos": "A — short / meio"}
+   ],
+   "tr": [
+    {"p": "zoio", "x": 45, "y": 41, "pos": "Banana → B"},
+    {"p": "ferked", "x": 44, "y": 53, "pos": "Banana → B"},
+    {"p": "don", "x": 52, "y": 66, "pos": "Meio"},
+    {"p": "paradise", "x": 58, "y": 86, "pos": "Apartamento"},
+    {"p": "elvis", "x": 67, "y": 84, "pos": "Apartamento"}
+   ]
+  },
+  {"id": "ancient", "name": "Ancient", "status": "ban",
+   "tags": [{"side": "ct", "x": 50, "y": 10}, {"side": "tr", "x": 48, "y": 91}],
+   "ct": [
+    {"p": "elvis", "x": 30, "y": 28, "pos": "A"},
+    {"p": "zoio", "x": 73, "y": 43, "pos": "B"},
+    {"p": "paradise", "x": 48, "y": 44, "pos": "Meio"},
+    {"p": "ferked", "x": 46, "y": 29, "pos": "Centro de CT"},
+    {"p": "don", "x": 62, "y": 26, "pos": "Rotação — todos os lados", "rotacao": true}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 22, "y": 62, "pos": "A main"},
+    {"p": "zoio", "x": 76, "y": 66, "pos": "B"},
+    {"p": "paradise", "x": 38, "y": 57, "pos": "Meio"},
+    {"p": "ferked", "x": 53, "y": 58, "pos": "Meio"},
+    {"p": "don", "x": 47, "y": 77, "pos": "Meio / A main"}
+   ]
+  },
+  {"id": "nuke", "name": "Nuke", "status": "ban",
+   "tags": [{"side": "ct", "x": 86, "y": 44}, {"side": "tr", "x": 18, "y": 50}],
+   "ct": [
+    {"p": "don", "x": 69, "y": 47, "pos": "Rotação — todos os lados", "rotacao": true},
+    {"p": "zoio", "x": 59, "y": 70, "pos": "Fora"},
+    {"p": "elvis", "x": 57, "y": 35, "pos": "Rampa"},
+    {"p": "ferked", "x": 52, "y": 46, "pos": "A"},
+    {"p": "paradise", "x": 61, "y": 53, "pos": "A"}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 56, "y": 39, "pos": "Rampa"},
+    {"p": "zoio", "x": 49, "y": 70, "pos": "Fora"},
+    {"p": "don", "x": 38, "y": 52, "pos": "Bloco — fora ou dentro"},
+    {"p": "ferked", "x": 45, "y": 47, "pos": "Bloco — fora ou dentro"},
+    {"p": "paradise", "x": 44, "y": 58, "pos": "Bloco — fora ou dentro"}
+   ]
+  },
+  {"id": "mirage", "name": "Mirage", "status": "insta", "note_ct": "Leitura do TR na Mirage: costuma atacar 1 em cada ponta e 3 no bloco, depois reseta. Por isso 3 perto do meio de CT: L, janela e conector.",
+   "tags": [{"side": "ct", "x": 28, "y": 64}, {"side": "tr", "x": 88, "y": 28}],
+   "ct": [
+    {"p": "elvis", "x": 23, "y": 29, "pos": "B"},
+    {"p": "zoio", "x": 41, "y": 33, "pos": "L / short — virado pra B"},
+    {"p": "don", "x": 41, "y": 45, "pos": "Janela"},
+    {"p": "ferked", "x": 38, "y": 54, "pos": "Meio — conector"},
+    {"p": "paradise", "x": 47, "y": 79, "pos": "A — fixo"}
+   ],
+   "tr": [
+    {"p": "elvis", "x": 50, "y": 20, "pos": "Apê → B"},
+    {"p": "zoio", "x": 62, "y": 45, "pos": "Meio / underpass"},
+    {"p": "don", "x": 76, "y": 45, "pos": "Top mid"},
+    {"p": "ferked", "x": 69, "y": 50, "pos": "Meio — junto do DON- e do sbn-zoio"},
+    {"p": "paradise", "x": 78, "y": 75, "pos": "Palace"}
+   ]
+  }
+ ]
+}

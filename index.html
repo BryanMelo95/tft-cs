@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TFT — Tá Faltando Treino</title>
+<link rel="icon" href="assets/tft.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.now h3{font-size:30px}
+.now .facts{color:var(--mute);margin:4px 0 12px}
+.go{display:block;text-decoration:none}
+.go:hover{border-color:var(--brand)}
+.go b{font:700 24px "Barlow Condensed",sans-serif;display:block}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div class="hero">
+  <div class="wrap">
+    <img src="assets/tft.webp" alt="Escudo do time TFT" width="150" height="150">
+    <div>
+      <h1>TFT</h1>
+      <p>Tá Faltando Treino</p>
+      <small>Campeonatos, elenco e posicionamento do time.</small>
+    </div>
+  </div>
+</div>
+<main class="wrap">
+  <section>
+    <div class="sec-head"><h2>Campeonato atual</h2><a href="campeonatos.html">Todos os campeonatos</a></div>
+    <div id="now"></div>
+  </section>
+  <section>
+    <div class="sec-head"><h2>Line</h2><a href="elenco.html">Perfis de cada um</a></div>
+    <div class="roster" id="roster"></div>
+  </section>
+  <section>
+    <h2 style="margin-bottom:14px">Atalhos</h2>
+    <div class="cards">
+      <a class="card go" href="posicionamento.html"><b>Posicionamento</b><span class="mute">Posições de CT e TR em cada mapa, com o veto.</span></a>
+      <a class="card go" href="campeonatos.html"><b>Campeonatos</b><span class="mute">Hub de cada campeonato e resultados.</span></a>
+      <a class="card go" href="elenco.html"><b>Elenco</b><span class="mute">FACEIT, Gamers Club e Steam de cada player.</span></a>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+const { TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, header, fail } = TFT;
+header();
+
+const nowEl = document.getElementById('now');
+const rosterEl = document.getElementById('roster');
+
+Promise.all([load('tournaments'), load('team')]).then(([tours, team]) => {
+  rosterEl.innerHTML = team.players.map(p => `<div class="row" style="--c:${esc(p.color)}">${dot(p)}<div><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div></div>`).join('');
+
+  const active = tours.filter(t => t.status !== 'encerrado').sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const t = active[0];
+  if (!t) { nowEl.innerHTML = '<p class="card">Nenhum campeonato em andamento ou agendado.</p>'; return; }
+  const hub = safeUrl(t.hub);
+  nowEl.innerHTML = `<article class="card now">
+    <h3>${esc(t.name)} ${badge(TOURNAMENT_STATUS, t.status)}</h3>
+    <div class="facts">${fmtDate(t.date)}</div>
+    ${hub ? `<a class="btn" href="${esc(hub)}" target="_blank" rel="noopener">Abrir hub do campeonato</a>` : '<div class="links"><span>Link do hub a preencher</span></div>'}
+  </article>`;
+}).catch(err => fail(nowEl, err));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elenco — TFT</title>
+<link rel="icon" href="assets/tft.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.player{display:flex;gap:14px;align-items:flex-start;border-top:5px solid var(--c)}
+.player .dot{width:48px;height:48px;font-size:22px}
+.player h3{margin:0}
+.player p{margin:2px 0 0}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <div class="sec-head"><h1>Elenco</h1></div>
+  <p class="mute">Quem pode jogar pelo TFT e onde achar cada um.</p>
+  <div class="cards" id="players"></div>
+  <p class="note" style="margin-top:16px">Links em tracejado ainda não foram preenchidos.</p>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+const { esc, safeUrl, load, dot, header, fail } = TFT;
+header();
+
+const PLATFORMS = [['faceit', 'FACEIT'], ['gamersclub', 'Gamers Club'], ['steam', 'Steam']];
+const STATUS_LABEL = { titular: 'Titular', reserva: 'Reserva' };
+
+const links = p => PLATFORMS.map(([key, label]) => {
+  const url = safeUrl(p.links?.[key]);
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : `<span>${label} a preencher</span>`;
+}).join('');
+
+const el = document.getElementById('players');
+load('team').then(team => {
+  el.innerHTML = team.players.map(p => `<article class="card player" style="--c:${esc(p.color)}">
+    ${dot(p)}
+    <div>
+      <h3>${esc(p.name)}</h3>
+      <p class="mute">${esc(p.role)} · ${esc(STATUS_LABEL[p.status] || p.status)}${p.aka ? ` · FACEIT: ${esc(p.aka)}` : ''}</p>
+      <div class="links">${links(p)}</div>
+    </div>
+  </article>`).join('');
+}).catch(err => fail(el, err));
+}
+</script>
+</body>
+</html>

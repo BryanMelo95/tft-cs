@@ -1,0 +1,66 @@
+# TFT — Tá Faltando Treino
+
+Site do time: campeonatos, elenco e posicionamento por mapa.
+
+O site não tem login nem servidor. Todo o conteúdo vem dos arquivos da pasta `data/`. Para cadastrar ou mudar algo, edite o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.
+
+| Quero mudar…                         | Arquivo                  |
+|--------------------------------------|--------------------------|
+| Campeonato, link do hub, resultados  | `data/tournaments.json`  |
+| Players e links de perfil            | `data/team.json`         |
+| Posições de CT/TR e veto dos mapas   | `data/maps.json`         |
+
+Atenção à vírgula: entre um item e outro tem vírgula, depois do último não tem. Se o JSON quebrar, a página mostra um aviso de erro; é só desfazer a última edição.
+
+## Cadastrar um campeonato
+
+Em `data/tournaments.json`, adicione um bloco na lista:
+
+```json
+{
+  "id": "nome-curto-sem-espaco",
+  "name": "Nome do campeonato",
+  "date": "2026-12-20",
+  "status": "agendado",
+  "hub": "https://link-do-hub",
+  "lineup": ["don", "paradise", "ferked", "zoio", "elvis"],
+  "notes": "",
+  "matches": []
+}
+```
+
+`status` pode ser `agendado`, `em andamento` ou `encerrado`. A página inicial mostra o primeiro que não está encerrado.
+
+## Registrar um resultado
+
+Dentro de `matches` do campeonato:
+
+```json
+{ "date": "2026-12-15", "opponent": "Nome do adversário", "map": "anubis", "us": 13, "them": 9, "link": "https://link-da-partida" }
+```
+
+`map` usa o id do mapa: `anubis`, `cache`, `dust2`, `inferno`, `ancient`, `nuke`, `mirage`. Vitória, derrota e a campanha são calculadas pelo placar.
+
+## Links de perfil
+
+Em `data/team.json`, em `links` de cada player, preencha `faceit`, `gamersclub` e `steam` com o endereço completo (começando com `https://`). Campo vazio aparece como "a preencher".
+
+## Posições
+
+Em `data/maps.json`, cada posição é uma linha:
+
+```json
+{"p": "elvis", "x": 73, "y": 27, "pos": "A"}
+```
+
+`p` é o id do player, `x` e `y` são a posição no radar em porcentagem (0 = esquerda/topo, 100 = direita/baixo) e `pos` é o texto que aparece. Acrescente `"rotacao": true` para o anel de rotação. `status` do mapa: `pick`, `open`, `ban` ou `insta`.
+
+## Rodar no computador
+
+Os dados são carregados pelo navegador, então abrir o `index.html` direto do disco não funciona. Na pasta do projeto:
+
+```bash
+python3 -m http.server 8000
+```
+
+e abra `http://localhost:8000`.
