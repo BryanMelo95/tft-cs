@@ -29,7 +29,7 @@ const { esc, safeUrl, load, dot, header, fail } = TFT;
 header();
 
 const PLATFORMS = [['faceit', 'FACEIT'], ['gamersclub', 'Gamers Club'], ['steam', 'Steam']];
-const STATUS_LABEL = { titular: 'Titular', reserva: 'Reserva' };
+const STATUS_LABEL = { titular: 'Titular', reserva: 'Reserva', coach: 'Coach' };
 
 const links = p => PLATFORMS.map(([key, label]) => {
   const url = safeUrl(p.links?.[key]);

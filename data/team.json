@@ -11,6 +11,8 @@
   {"id": "zoio", "name": "sbn-zoio", "role": "Entry", "color": "#f08a3c", "status": "titular",
    "links": {"faceit": "https://www.faceit.com/pt/players/sbn-zoio", "gamersclub": "", "steam": "https://steamcommunity.com/id/zo1oo/"}},
   {"id": "elvis", "name": "ElvisAplica", "role": "Suporte", "color": "#4aa3f0", "status": "titular",
-   "links": {"faceit": "https://www.faceit.com/pt/players/ElvisAplica/cs2", "gamersclub": "", "steam": "https://steamcommunity.com/profiles/76561198128552500"}}
+   "links": {"faceit": "https://www.faceit.com/pt/players/ElvisAplica/cs2", "gamersclub": "", "steam": "https://steamcommunity.com/profiles/76561198128552500"}},
+  {"id": "bmelo", "name": "bmelo69", "role": "Jogador", "color": "#e0607e", "status": "reserva",
+   "links": {"faceit": "https://www.faceit.com/pt/players/bmelo69", "gamersclub": "", "steam": "https://steamcommunity.com/id/BrandonMelo/"}}
  ]
 }

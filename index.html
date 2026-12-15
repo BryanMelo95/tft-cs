@@ -56,7 +56,7 @@ const nowEl = document.getElementById('now');
 const rosterEl = document.getElementById('roster');
 
 Promise.all([load('tournaments'), load('team')]).then(([tours, team]) => {
-  rosterEl.innerHTML = team.players.map(p => `<div class="row" style="--c:${esc(p.color)}">${dot(p)}<div><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div></div>`).join('');
+  rosterEl.innerHTML = team.players.filter(p => p.status === 'titular').map(p => `<div class="row" style="--c:${esc(p.color)}">${dot(p)}<div><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div></div>`).join('');
 
   const active = tours.filter(t => t.status !== 'encerrado').sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const t = active[0];
