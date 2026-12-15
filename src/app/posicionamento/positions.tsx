@@ -25,7 +25,7 @@ export function Positions() {
   const picked = MAPS.find((m) => m.id === hid);
   const m = picked || MAPS[0];
 
-  // Mapa escolhido aqui: o Mapa tático abre nele (só nesta aba do navegador).
+  // Mapa escolhido aqui: a Mesa tática abre nele (só nesta aba do navegador).
   useEffect(() => {
     if (picked)
       try {
@@ -70,12 +70,12 @@ export function Positions() {
           <MapTag m={m} full className="px-2.5 py-[3px] text-[15px]" />
           <SideToggle side={side} onChange={(sd) => setHash(`${m.id}-${sd}`)} className="ms-auto" />
           <motion.a
-            href={`/tatico#${m.id}-${side}`}
+            href={`/mesa#${m.id}-${side}`}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             className="inline-flex min-h-11 items-center rounded-lg border border-brand px-3.5 font-semibold whitespace-nowrap transition-colors hover:bg-brand hover:text-[#111]"
           >
-            Abrir no mapa tático
+            Abrir na mesa tática
           </motion.a>
         </div>
         <View m={m} side={side} P={P} hover={hover} setHover={setHover} vetoNote={vetoNote} />

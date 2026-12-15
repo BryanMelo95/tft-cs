@@ -3,8 +3,8 @@
 export const PAGES = [
   { href: "/", label: "Início" },
   { href: "/posicionamento", label: "Posicionamento" },
-  { href: "/tatico", label: "Mapa tático" },
-  { href: "/livro", label: "Livro tático" },
+  { href: "/mesa", label: "Mesa tática" },
+  { href: "/livro", label: "Livro de jogadas" },
   { href: "/campeonatos", label: "Campeonatos" },
   { href: "/demos", label: "Demos" },
   { href: "/elenco", label: "Elenco" },

@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Antigo "Mapa tático": editar uma tática vai para a tela de jogada; o resto, para a Mesa tática.
+      { source: "/tatico", has: [{ type: "query", key: "t" }], destination: "/livro/desenhar", permanent: false },
+      { source: "/tatico", destination: "/mesa", permanent: false },
+      { source: "/tatico.html", destination: "/mesa", permanent: false },
       { source: "/index.html", destination: "/", permanent: true },
       ...PORTED.map((p) => ({ source: `/${p}.html`, destination: `/${p}`, permanent: true })),
       ...LEGACY.map((p) => ({ source: `/${p}.html`, destination: `/${p}`, permanent: true })),

@@ -2,6 +2,7 @@
 // Fica fora do React de propósito: desenhar e arrastar a cada movimento do mouse precisa ser direto no canvas.
 import { asset, type GameMap, type Player, type Spot } from "@/lib/tft";
 import type { Board as SavedBoard, BoardItem, Side } from "@/lib/tactics";
+import { SPAWNS } from "@/lib/spawns";
 
 export type Tool = "move" | "pen" | "arrow" | "erase" | "smoke" | "flash" | "molly" | "he";
 export const UTILS = ["smoke", "flash", "molly", "he"] as const;
@@ -32,6 +33,9 @@ type Drag =
   | { stroke: Extract<BoardItem, { type: "stroke" }> }
   | { arrow: Extract<BoardItem, { type: "arrow" }> }
   | { erasing: true; removed: number };
+
+// Onde as peças começam: nas posições do Posicionamento (jogada) ou nascendo no spawn (mesa tática).
+export type EngineOptions = { storage: string; start: "spots" | "spawn" };
 
 export type EngineEvents = {
   status: (text: string) => void;
@@ -64,6 +68,7 @@ export class Engine {
     private board: HTMLCanvasElement,
     private wrap: HTMLElement,
     private ev: EngineEvents,
+    private opts: EngineOptions,
   ) {
     this.ctx = board.getContext("2d")!;
     this.ro = new ResizeObserver(() => this.resize());
@@ -93,11 +98,29 @@ export class Engine {
     this.P = P;
   }
   private key() {
-    return `tft-tatico:${this.map?.id}:${this.side}`;
+    return `${this.opts.storage}:${this.map?.id}:${this.side}`;
   }
   private defaults(): Piece[] {
     const spots = ((this.map?.[this.side] || []) as Spot[]).filter((s) => this.P[s.p]);
-    return spots.map((s) => ({ p: s.p, x: s.x / 100, y: s.y / 100 }));
+    if (this.opts.start === "spots") return spots.map((s) => ({ p: s.p, x: s.x / 100, y: s.y / 100 }));
+    // Mesa tática: quem joga o mapa (ou os titulares, se o mapa não tem posições) nasce junto no spawn do lado.
+    const who = spots.length ? spots.map((s) => s.p) : Object.values(this.P).filter((p) => p.status === "titular").map((p) => p.id);
+    // Spawn = centro do contorno verde do radar (SPAWNS); sem ele, a etiqueta CT/TR do mapa.
+    const tag = ((this.map?.tags || []) as { side: string; x: number; y: number }[]).find((t) => t.side === this.side);
+    const sp = SPAWNS[this.map?.id || ""]?.[this.side];
+    const [sx, sy] = sp || (tag ? [tag.x, tag.y] : [50, 50]);
+    const tall = sp?.[2] === "v";
+    const n = who.length;
+    const k = (i: number) => (i - (n - 1) / 2) * 0.05; // posição na fila
+    const zig = (i: number) => (n > 1 ? (i % 2 ? 0.032 : -0.032) : 0); // zigue-zague, para os nomes não se encostarem
+    // Spawn perto da borda: a turma entra um pouco no mapa para caber inteira, com os nomes.
+    const cx = tall ? Math.min(0.94, Math.max(0.06, sx / 100)) : Math.min(0.87, Math.max(0.13, sx / 100));
+    const cy = tall ? Math.min(0.8, Math.max(0.12, sy / 100)) : Math.min(0.86, Math.max(0.08, sy / 100));
+    return who.map((p, i) => ({
+      p,
+      x: clamp(cx + (tall ? zig(i) : k(i))),
+      y: clamp(cy + (tall ? k(i) : zig(i))),
+    }));
   }
   // "basis" guarda de qual posicionamento as peças partiram. Se o posicionamento mudar no Admin,
   // as peças voltam para as posições novas; os desenhos continuam.
@@ -109,7 +132,8 @@ export class Engine {
     try {
       const s = JSON.parse(localStorage.getItem(this.key()) || "null") as State | null;
       if (s && Array.isArray(s.items)) {
-        if (s.basis !== b) {
+        // Na mesa tática todo mundo sempre começa no spawn; os rabiscos ficam.
+        if (this.opts.start === "spawn" || s.basis !== b) {
           s.players = this.defaults();
           s.basis = b;
         }
@@ -190,7 +214,7 @@ export class Engine {
     if (!this.need()) return;
     this.snapshot();
     this.glide(this.defaults());
-    this.ev.status("Peças de volta às posições combinadas. Ctrl+Z desfaz.");
+    this.ev.status(this.opts.start === "spawn" ? "Todo mundo de volta ao spawn. Ctrl+Z desfaz." : "Peças de volta às posições combinadas. Ctrl+Z desfaz.");
   }
 
   // Leva as peças até as posições pedidas com uma animação curta.

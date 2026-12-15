@@ -197,7 +197,7 @@ function MapEditor({ id, dirty }: { id: string; dirty: boolean }) {
         delete r[id];
         return r;
       });
-      say(`${d.name} salvo. O site e o mapa tático já usam as posições novas.`);
+      say(`${d.name} salvo. O site e o Livro de jogadas já usam as posições novas.`);
       await reload();
     });
   };
@@ -454,7 +454,7 @@ function VetoEditor() {
   const save = () =>
     run("save", async () => {
       await fb.setDoc(fb.doc(fb.db, "maps", "_veto"), { banOrder: d.banOrder, keep: d.keep }, { merge: true });
-      say("Ordem do veto salva. O Livro tático já mostra a nova ordem.");
+      say("Ordem do veto salva. O Livro de jogadas já mostra a nova ordem.");
       await reload();
     });
 

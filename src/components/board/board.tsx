@@ -1,21 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useData } from "@/lib/use-data";
 import { poolFirst, readCollection, type GameMap } from "@/lib/tft";
 import { KIND, kindOf, parseBoard, sideOf, type Kind, type Side, type Tactic } from "@/lib/tactics";
 import { ErrorBox, cx } from "@/components/ui";
-import { MapCard, SideToggle } from "@/components/maps";
+import { MapCard, MapTag, SideToggle } from "@/components/maps";
 import { Engine, type Tool } from "./engine";
 import { COLORS, ICON, TOOLS } from "./icons";
 
 const ACT = "min-h-10 rounded-lg border border-[#2a2f36] bg-[#15181c] px-3 text-sm font-semibold text-[#d9dde3] transition-colors hover:border-brand";
 const PRIMARY = "min-h-10 rounded-lg border border-brand bg-brand px-3 text-sm font-bold text-[#111] transition-colors hover:bg-brand-hi";
 
-// Mapa tático: só montar e salvar a tática. Para editar uma tática, ela vem do Livro tático
-// (tatico?t=<id>#<mapa>-<lado>) e a tela entra no modo de edição.
-export function Tactical() {
+// Lousa em dois modos:
+// - "mesa" (Mesa tática): rabiscar ideias ao vivo, todo mundo nascendo no spawn; não salva nada.
+// - "jogada" (Livro de jogadas > Desenhar tática): um mapa, peças nas posições combinadas, salva no livro.
+//   Para editar, a tática vem do livro (livro/desenhar?t=<id>#<mapa>-<lado>) e a tela entra em edição.
+export function Board({ mode }: { mode: "mesa" | "jogada" }) {
+  const mesa = mode === "mesa";
   const s = useData("team", "maps");
   const stage = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -41,16 +45,22 @@ export function Tactical() {
   }, [status]);
 
   const MAPS = s.status === "ready" ? poolFirst(s.data.maps.maps) : [];
+  const cur = MAPS.find((m) => m.id === mapId);
 
   // O motor nasce com o canvas e morre com a página.
   useEffect(() => {
     if (!canvas.current || !wrap.current) return;
-    const e = new Engine(canvas.current, wrap.current, { status: say, zoom: setZoom, change: () => {} });
+    const e = new Engine(
+      canvas.current,
+      wrap.current,
+      { status: say, zoom: setZoom, change: () => {} },
+      mesa ? { storage: "tft-mesa", start: "spawn" } : { storage: "tft-tatico", start: "spots" },
+    );
     e.setTool("pen");
     e.setColor(COLORS[0][0]);
     engine.current = e;
     return () => e.destroy();
-  }, [say]);
+  }, [say, mesa]);
 
   const open = useCallback(
     (m: GameMap | null, sd: Side) => {
@@ -64,16 +74,16 @@ export function Tactical() {
     [],
   );
 
-  // Primeira abertura: o endereço manda; sem nada nele, o mapa escolhido no Posicionamento; senão, nenhum.
+  // Primeira abertura: o endereço manda. Na mesa, sem nada nele, vale o mapa escolhido no Posicionamento; senão, nenhum.
   useEffect(() => {
     if (s.status !== "ready" || !engine.current || opened.current) return;
     opened.current = true;
     // Lido antes de abrir o mapa, que reescreve o endereço.
-    const want = new URLSearchParams(location.search).get("t");
+    const want = mesa ? null : new URLSearchParams(location.search).get("t");
     const maps = poolFirst(s.data.maps.maps);
     engine.current.setPlayers(Object.fromEntries(s.data.team.players.map((p) => [p.id, p])));
     let pick = location.hash.slice(1);
-    if (!pick)
+    if (!pick && mesa)
       try {
         pick = sessionStorage.getItem("tft-pos") || "";
       } catch {}
@@ -96,7 +106,7 @@ export function Tactical() {
         })
         .catch((err: Error) => say(err.message))
         .finally(() => history.replaceState(null, "", `${location.pathname}${location.hash}`));
-  }, [s, open, say]);
+  }, [s, open, say, mesa]);
 
   const setTool = useCallback((t: Tool) => {
     setToolState(t);
@@ -171,9 +181,13 @@ export function Tactical() {
   return (
     <div
       ref={stage}
-      className="grid min-h-[calc(100dvh-var(--head)-20px)] content-start gap-3.5 rounded-xl bg-band p-3 text-[#eceef1] max-[1000px]:p-2 min-[1001px]:grid-cols-[220px_minmax(0,1fr)_88px] [&:fullscreen]:h-dvh [&:fullscreen]:rounded-none [&:fullscreen]:px-4"
+      className={cx(
+        "grid min-h-[calc(100dvh-var(--head)-20px)] content-start gap-3.5 rounded-xl bg-band p-3 text-[#eceef1] max-[1000px]:p-2 [&:fullscreen]:h-dvh [&:fullscreen]:rounded-none [&:fullscreen]:px-4",
+        mesa ? "min-[1001px]:grid-cols-[220px_minmax(0,1fr)_88px]" : "min-[1001px]:grid-cols-[minmax(0,1fr)_88px]",
+      )}
     >
-      {/* Mapas */}
+      {/* Mapas (só na mesa; a jogada é sempre de um mapa) */}
+      {mesa && (
       <nav
         role="tablist"
         aria-label="Mapa"
@@ -181,17 +195,33 @@ export function Tactical() {
       >
         {s.status === "loading"
           ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-14 animate-pulse rounded-[10px] bg-[#15181c]" />)
-          : MAPS.map((m) => <MapCard key={m.id} m={m} group="tatico" selected={m.id === mapId} onSelect={() => open(m, side)} />)}
+          : MAPS.map((m) => <MapCard key={m.id} m={m} group="mesa" selected={m.id === mapId} onSelect={() => open(m, side)} />)}
       </nav>
+      )}
 
       {/* Barra de cima e lousa */}
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-center gap-2">
+          {!mesa && (
+            <div className="me-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <Link href={mapId ? `/livro#${mapId}` : "/livro"} className={ACT + " inline-flex items-center"}>
+                Voltar ao livro de jogadas
+              </Link>
+              {cur && (
+                <>
+                  <h2 className="text-[26px]">{cur.name}</h2>
+                  <MapTag m={cur} className="text-xs" />
+                </>
+              )}
+            </div>
+          )}
           <SideToggle dark compact side={side} onChange={(sd) => (mapId ? open(MAPS.find((m) => m.id === mapId)!, sd) : setSide(sd))} />
           <div className="flex flex-wrap justify-center gap-1.5">
-            <motion.button type="button" className={PRIMARY} whileTap={{ scale: 0.95 }} onClick={startSave}>
-              {editing ? "Salvar edição" : "Salvar tática"}
-            </motion.button>
+            {!mesa && (
+              <motion.button type="button" className={PRIMARY} whileTap={{ scale: 0.95 }} onClick={startSave}>
+                {editing ? "Salvar edição" : "Salvar tática"}
+              </motion.button>
+            )}
             <Act onClick={() => engine.current?.deleteLast()} title="Backspace">Apagar último ⌫</Act>
             <Act onClick={() => engine.current?.undo()} title="Ctrl+Z">Desfazer</Act>
             <Act onClick={() => engine.current?.clear()}>Limpar desenhos</Act>
@@ -264,6 +294,23 @@ export function Tactical() {
             aria-label={mapId ? `Lousa da ${MAPS.find((m) => m.id === mapId)?.name}, TFT de ${side.toUpperCase()}` : "Lousa sem mapa escolhido"}
             className="block cursor-crosshair touch-none rounded-xl bg-radar [&.erase]:cursor-not-allowed [&.grab]:cursor-grab [&.grabbing]:cursor-grabbing [&.pan]:cursor-move"
           />
+          {/* Jogada sem mapa no endereço: escolhe o mapa aqui. */}
+          <AnimatePresence>
+            {!mesa && !mapId && s.status === "ready" && (
+              <motion.div
+                role="tablist"
+                aria-label="Mapa"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 grid content-center justify-center gap-2 p-6 [grid-template-columns:repeat(auto-fill,minmax(200px,240px))]"
+              >
+                {MAPS.map((m) => (
+                  <MapCard key={m.id} m={m} group="jogada" selected={false} onSelect={() => open(m, side)} />
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
         <AnimatePresence mode="wait">
           <motion.p

@@ -1,4 +1,4 @@
-// Táticas do Livro tático (coleção "tactics") e o desenho delas num canvas.
+// Táticas do Livro de jogadas (coleção "tactics") e o desenho delas num canvas.
 import { asset, type Player } from "./tft";
 
 export type Side = "ct" | "tr";

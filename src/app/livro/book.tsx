@@ -82,7 +82,7 @@ export function Book() {
 
   return (
     <div className={GRID}>
-      <MapNav label="Livro tático">
+      <MapNav label="Livro de jogadas">
         <motion.button
           type="button"
           role="tab"
@@ -217,7 +217,7 @@ function MapView({ m, tactics, P, onOpen }: { m: GameMap; tactics: Tactic[]; P: 
         <h2 className="text-[clamp(30px,3vw,40px)]">{m.name}</h2>
         <MapTag m={m} full className="px-2.5 py-[3px] text-[15px]" />
         <motion.a
-          href={`/tatico#${m.id}-ct`}
+          href={`/livro/desenhar#${m.id}-ct`}
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
           className="ms-auto inline-flex min-h-11 items-center rounded-lg bg-brand px-4 font-bold text-[#111] hover:bg-brand-hi"
@@ -272,7 +272,7 @@ function MapView({ m, tactics, P, onOpen }: { m: GameMap; tactics: Tactic[]; P: 
               ) : (
                 <p className="mt-1 text-mute">
                   Nenhuma tática de {SIDES[sd].label}.{" "}
-                  <a href={`/tatico#${m.id}-${sd}`} className="font-semibold text-ink underline-offset-4 hover:text-brand hover:underline">
+                  <a href={`/livro/desenhar#${m.id}-${sd}`} className="font-semibold text-ink underline-offset-4 hover:text-brand hover:underline">
                     Desenhar
                   </a>
                 </p>
@@ -402,12 +402,12 @@ function TacticModal({
               )}
               <div className="mt-auto flex flex-wrap gap-2">
                 <motion.a
-                  href={`/tatico?t=${encodeURIComponent(t.id)}#${t.map}-${sideOf(t)}`}
+                  href={`/livro/desenhar?t=${encodeURIComponent(t.id)}#${t.map}-${sideOf(t)}`}
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   className="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 text-[15px] font-bold text-[#111] hover:bg-brand-hi"
                 >
-                  Editar no mapa tático
+                  Editar tática
                 </motion.a>
                 <motion.button
                   type="button"
