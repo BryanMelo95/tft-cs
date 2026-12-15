@@ -37,7 +37,8 @@ main.board-page{padding:10px}
 .main{display:flex;flex-direction:column;gap:10px;min-width:0}
 .topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .side{display:flex;border:1px solid #2a2f36;border-radius:8px;overflow:hidden}
-.side button{min-height:40px;min-width:54px;border:0;background:#15181c;color:#d9dde3;font:700 15px Barlow,sans-serif}
+.side button{display:inline-flex;align-items:center;gap:7px;min-height:40px;min-width:54px;padding:0 12px;border:0;background:#15181c;color:#d9dde3;font:700 15px Barlow,sans-serif}
+.side button img{width:22px;height:22px}
 .side button[aria-pressed=true][data-side=ct]{background:var(--ct);color:#fff}
 .side button[aria-pressed=true][data-side=tr]{background:var(--tr);color:#fff}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
@@ -117,8 +118,8 @@ main.board-page{padding:10px}
     <div class="main">
       <div class="topbar">
         <div class="side" role="group" aria-label="Lado do TFT">
-          <button type="button" data-side="ct" aria-pressed="true">CT</button>
-          <button type="button" data-side="tr" aria-pressed="false">TR</button>
+          <button type="button" data-side="ct" aria-pressed="true"><img src="assets/sides/ct.svg" alt="">CT</button>
+          <button type="button" data-side="tr" aria-pressed="false"><img src="assets/sides/tr.svg" alt="">TR</button>
         </div>
         <div class="acts">
           <button class="act primary" type="button" id="savetac">Salvar tática</button>

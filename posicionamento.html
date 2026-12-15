@@ -19,7 +19,8 @@ main.wrap{padding-top:18px}
 .head h2{font-size:clamp(30px,3vw,40px)}
 .head .st{font-size:15px;padding:3px 10px}
 .sides{display:inline-flex;margin-inline-start:auto;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-.sides button{min-height:44px;min-width:76px;border:0;background:var(--card);color:var(--ink);padding:0 18px}
+.sides button{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:76px;border:0;background:var(--card);color:var(--ink);padding:0 16px;font-weight:700}
+.sides button img{width:24px;height:24px}
 .sides button[aria-pressed=true].ct{background:var(--ct);color:#fff}
 .sides button[aria-pressed=true].tr{background:var(--tr);color:#fff}
 .to-tatico{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brand);color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
@@ -92,8 +93,8 @@ const start = ({ team, data }) => {
     const note = m['note_' + side];
     view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
       <div class="sides" role="group" aria-label="Lado">
-        <button class="ct" type="button" data-side="ct" aria-pressed="${side === 'ct'}">CT</button>
-        <button class="tr" type="button" data-side="tr" aria-pressed="${side === 'tr'}">TR</button>
+        <button class="ct" type="button" data-side="ct" aria-pressed="${side === 'ct'}"><img src="assets/sides/ct.svg" alt="">CT</button>
+        <button class="tr" type="button" data-side="tr" aria-pressed="${side === 'tr'}"><img src="assets/sides/tr.svg" alt="">TR</button>
       </div>
       <a class="to-tatico" href="tatico.html#${esc(m.id)}-${side}">Abrir no mapa tático</a></div>
     <div class="view">
