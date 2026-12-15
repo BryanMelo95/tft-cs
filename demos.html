@@ -15,6 +15,32 @@ main.wrap{padding-top:20px}
 .tools label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mute);min-width:200px}
 .tools label[hidden]{display:none}
 .tools label.grow{flex:1 1 320px}
+.listbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.listbar .tools{flex:1 1 600px}
+.impbtn{margin-inline-start:auto;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--brand);color:#111;font-weight:700}
+.impbtn[hidden]{display:none}
+/* Formulário de importar */
+.imp{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:16px;background:rgba(5,6,8,.75)}
+.imp[hidden]{display:none}
+.impbox{width:min(560px,100%);display:grid;gap:12px;padding:20px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.impbox h2{font-size:28px}
+.impbox label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
+.impbox input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+.impbox input:focus{border-color:var(--brand);outline:none}
+.impbox .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.impbox details summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:32px}
+.impbox details .row{margin-top:8px}
+.prog{display:grid;gap:6px}
+.prog[hidden]{display:none}
+.prog .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+.prog .bar i.busy{width:35%;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media(prefers-reduced-motion:reduce){.prog .bar i.busy{animation:none;width:100%;opacity:.6}}
+.acts2{display:flex;gap:8px}
+.go2{min-height:44px;padding:0 20px;border-radius:8px;border:0;background:var(--brand);color:#111;font-weight:700}
+.no2{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.go2:disabled{opacity:.5}
 .tools input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px}
 .tools input:focus{border-color:var(--brand);outline:none}
 .count{margin:6px 0 12px;color:var(--mute);font-size:14px}
@@ -152,10 +178,36 @@ main.wrap{padding-top:20px}
 <header id="top"></header>
 <main class="wrap">
   <h1 class="sr-only">Demos</h1>
-  <div class="tools" id="tools" role="search" hidden>
-    <label class="grow">Buscar<input id="q" type="search" placeholder="Adversário, campeonato, mapa ou data (ex.: 15/12)" autocomplete="off"></label>
-    <label>Mapa<select id="fmap"><option value="">Todos</option></select></label>
-    <label>Campeonato<select id="ftour"><option value="">Todos</option></select></label>
+  <div class="listbar">
+    <div class="tools" id="tools" role="search" hidden>
+      <label class="grow">Buscar<input id="q" type="search" placeholder="Adversário, campeonato, mapa ou data (ex.: 15/12)" autocomplete="off"></label>
+      <label>Mapa<select id="fmap"><option value="">Todos</option></select></label>
+      <label>Campeonato<select id="ftour"><option value="">Todos</option></select></label>
+    </div>
+    <button class="impbtn" type="button" id="impBtn" hidden>Importar demo</button>
+  </div>
+  <div class="imp" id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <form class="impbox" id="impForm">
+      <h2 id="impTitle">Importar demo</h2>
+      <label>Arquivo (.dem ou .dem.gz)<input type="file" id="impFile" accept=".dem,.gz" required></label>
+      <div class="row">
+        <label>Adversário<input id="impAdv" required maxlength="60" autocomplete="off"></label>
+        <label>Data do jogo<input id="impDate" type="date"></label>
+      </div>
+      <label>Campeonato<input id="impCamp" list="impCamps" maxlength="80" autocomplete="off"><datalist id="impCamps"></datalist></label>
+      <details><summary>Demo de outro time</summary>
+        <div class="row">
+          <label>Time acompanhado<input id="impTeam" maxlength="40" autocomplete="off"></label>
+          <label>Começou de<select id="impSide"><option value="CT">CT</option><option value="TR">TR</option></select></label>
+        </div>
+      </details>
+      <div class="prog" id="impProg" hidden><div class="bar"><i id="impBar"></i></div><span id="impMsg" aria-live="polite"></span></div>
+      <p class="err" id="impErr" hidden></p>
+      <div class="acts2">
+        <button class="go2" type="submit" id="impGo">Importar</button>
+        <button class="no2" type="button" id="impCancel">Cancelar</button>
+      </div>
+    </form>
   </div>
   <p class="count" id="count" aria-live="polite"></p>
   <div id="matches" class="mgrid"></div>
@@ -258,8 +310,7 @@ const setupFilters = () => {
 const renderList = () => {
   const el = $('matches');
   if (!index.length) {
-    el.innerHTML = `<div class="empty" style="grid-column:1/-1"><p><b>Nenhuma demo importada ainda.</b></p>
-      <p>Arraste o arquivo .dem em cima de <code>Importar demo.bat</code>, na pasta do projeto, ou mande a demo para o Claude.</p></div>`;
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhuma demo importada ainda.</div>';
     return;
   }
   const q = norm($('q').value.trim()), fm = $('fmap').value, ft = $('ftour').value;
@@ -602,6 +653,67 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); openRound(Math.max(1, rn - 1), playing); }
   else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFull(); }
 });
+
+/* ---------- Importar demo (só no navegador do admin) ---------- */
+// O navegador não lê .dem; quem lê é o importador local (ferramentas/servidor_demos.py), ligado pelo
+// "Abrir importador de demos.bat" no computador do capitão.
+const HELPER = 'http://127.0.0.1:8766';
+let importing = false;
+$('impBtn').hidden = localStorage.getItem('tft-admin') !== '1';
+const impMsg = (text, pct = null) => {
+  $('impProg').hidden = false;
+  $('impMsg').textContent = text;
+  const bar = $('impBar');
+  bar.classList.toggle('busy', pct === null);
+  bar.style.width = pct === null ? '' : `${pct}%`;
+};
+const impFail = text => { $('impErr').textContent = text; $('impErr').hidden = false; $('impProg').hidden = true; importing = false; $('impGo').disabled = false; };
+const openImp = () => { $('imp').hidden = false; $('impErr').hidden = true; $('impProg').hidden = true; $('impFile').focus(); };
+const closeImp = () => { if (!importing) { $('imp').hidden = true; $('impBtn').focus(); } };
+$('impBtn').onclick = openImp;
+$('impCancel').onclick = closeImp;
+$('imp').addEventListener('click', e => { if (e.target.id === 'imp') closeImp(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('imp').hidden) closeImp(); });
+TFT.enhanceSelects($('imp'));
+load('tournaments').then(ts => { $('impCamps').innerHTML = ts.map(t => `<option value="${esc(t.name)}">`).join(''); }).catch(() => {});
+
+$('impForm').onsubmit = async e => {
+  e.preventDefault();
+  const file = $('impFile').files[0];
+  if (!file) return;
+  importing = true; $('impGo').disabled = true; $('impErr').hidden = true;
+  impMsg('Conectando ao importador…');
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
+    const st = await fetch(`${HELPER}/status`, { signal: ctl.signal }).then(r => r.json());
+    if (st.ocupado) { impFail('O importador já está lendo outra demo. Espere terminar.'); return; }
+  } catch {
+    impFail('O importador não está ligado neste computador. Abra "Abrir importador de demos.bat" na pasta do projeto e tente de novo.');
+    return;
+  }
+  const params = new URLSearchParams({ nome: file.name, adversario: $('impAdv').value.trim(), data: $('impDate').value, campeonato: $('impCamp').value.trim() });
+  if ($('impTeam').value.trim()) { params.set('time', $('impTeam').value.trim()); params.set('lado', $('impSide').value); }
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `${HELPER}/importar?${params}`);
+  xhr.upload.onprogress = ev => { if (ev.lengthComputable) impMsg(`Enviando a demo… ${Math.round(ev.loaded / ev.total * 100)}%`, Math.round(ev.loaded / ev.total * 100)); };
+  xhr.upload.onload = () => impMsg('Lendo a demo e publicando… (leva uns segundos)');
+  xhr.onerror = () => impFail('A conexão com o importador caiu. Confira a janela dele e tente de novo.');
+  xhr.onload = async () => {
+    let res = {};
+    try { res = JSON.parse(xhr.responseText); } catch {}
+    if (!res.ok) { impFail(res.erro || `O importador respondeu com erro (${xhr.status}).`); return; }
+    impMsg(`${res.resumo || 'Demo importada'}. Esperando o site atualizar…`);
+    // O GitHub Pages leva cerca de um minuto para publicar; quando a partida aparecer, a página recarrega.
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 8000));
+      const idx = await fetch(`data/demos/index.json?v=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).catch(() => []);
+      if (idx.some(m => m.id === res.id)) { importing = false; location.hash = `${res.id}-r1`; location.reload(); return; }
+    }
+    importing = false;
+    impMsg('A demo foi publicada. Se ainda não apareceu, recarregue a página em instantes.', 100);
+  };
+  xhr.send(file);
+};
 
 /* ---------- Início ---------- */
 Promise.all([

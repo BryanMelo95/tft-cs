@@ -10,7 +10,7 @@
 <style>
 main.wrap{padding-top:18px}
 .pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
-.side{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px}
+.side{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px;align-content:start;max-height:calc(100vh - var(--head) - 28px);overflow-y:auto;padding-right:4px}
 .navbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left}
 .navbtn:hover{border-color:var(--brand)}
 .navbtn[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
@@ -144,7 +144,7 @@ const renderMap = id => {
   const m = MAPS.find(x => x.id === id);
   const list = tactics.filter(t => t.map === id && (!fSide || t.side === fSide) && (!fKind || t.kind === fKind));
   const segf = (attr, cur, opts) => `<div class="segf" role="group">${opts.map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
-  view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${badge(MAP_STATUS, m.status)}
+  view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
       <a class="draw" href="tatico.html#${esc(id)}-${fSide || 'ct'}">Desenhar tática</a></div>
     <div class="filters">
       ${segf('side', fSide, [['', 'CT e TR'], ['ct', 'CT'], ['tr', 'TR']])}
@@ -177,7 +177,7 @@ addEventListener('hashchange', route);
 
 Promise.all([load('maps'), load('team'), readCollection('tactics').catch(() => []), readCollection('maps').catch(() => [])])
   .then(([data, team, tac, rawMaps]) => {
-    MAPS = data.maps.filter(TFT.inRotation);
+    MAPS = TFT.poolFirst(data.maps);
     P = Object.fromEntries(team.players.map(p => [p.id, p]));
     tactics = tac.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     const v = rawMaps.find(r => r.id === '_veto') || {};

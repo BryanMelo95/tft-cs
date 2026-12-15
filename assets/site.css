@@ -87,6 +87,8 @@ th{font:700 17px "Barlow Condensed",sans-serif}
 .mapcard[aria-selected=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
 .mapcard .st{font:700 12px Barlow,sans-serif;text-shadow:none}
 .mapcard small{font:600 13px Barlow,sans-serif;color:#c9ced6;margin-inline-start:6px}
+.mapcard.out{filter:grayscale(.85);opacity:.75}
+.mapcard.out:hover,.mapcard.out[aria-selected=true]{filter:none;opacity:1}
 
 /* Lista de opções no padrão do site (TFT.enhanceSelects) */
 .sel{position:relative}

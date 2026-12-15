@@ -289,6 +289,8 @@ fb.onAuth(async u => {
     try { isAdmin = (await getDoc(doc(db, 'admins', u.uid))).exists(); }
     catch (err) { oops(err); }
   }
+  // Marca este navegador como do admin, para a página Demos mostrar o botão de importar.
+  try { localStorage.setItem('tft-admin', isAdmin ? '1' : '0'); } catch {}
   renderAuth();
   if (isAdmin) { await reload(); $('app').hidden = false; $('subnav').hidden = false; }
 });

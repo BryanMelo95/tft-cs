@@ -12,7 +12,7 @@ main.wrap{padding-top:18px}
 .pgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
 
 /* Coluna dos mapas */
-.maps{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px}
+.maps{position:sticky;top:calc(var(--head) + 14px);display:grid;gap:6px;align-content:start;max-height:calc(100vh - var(--head) - 28px);overflow-y:auto;padding-right:4px}
 
 /* Mapa aberto */
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
@@ -77,7 +77,7 @@ header();
 
 const start = ({ team, data }) => {
   const P = Object.fromEntries(team.players.map(p => [p.id, p]));
-  const MAPS = data.maps.filter(TFT.inRotation);
+  const MAPS = TFT.poolFirst(data.maps);
   const byId = id => MAPS.find(m => m.id === id);
   const nav = document.getElementById('maps');
   const view = document.getElementById('view');
@@ -90,7 +90,7 @@ const start = ({ team, data }) => {
   const renderMap = m => {
     const spots = (m[side] || []).filter(s => P[s.p]);
     const note = m['note_' + side];
-    view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${badge(MAP_STATUS, m.status)}
+    view.innerHTML = `<div class="head"><h2>${esc(m.name)}</h2>${TFT.inRotation(m) ? badge(MAP_STATUS, m.status) : '<span class="st" style="--k:#5b626c">Fora do map pool</span>'}
       <div class="sides" role="group" aria-label="Lado">
         <button class="ct" type="button" data-side="ct" aria-pressed="${side === 'ct'}">CT</button>
         <button class="tr" type="button" data-side="tr" aria-pressed="${side === 'tr'}">TR</button>

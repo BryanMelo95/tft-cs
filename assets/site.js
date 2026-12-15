@@ -22,7 +22,9 @@ const TFT = (() => {
   const mapTag = st => { const s = MAP_STATUS[st]; return s ? `<span class="st" style="--k:${s.k}">${esc(s.short)}</span>` : ''; };
   // Botão de mapa com a imagem do jogo, o nome e a etiqueta curta. extra = atributos do botão.
   const mapCard = (m, extra = '', after = '') =>
-    `<button class="mapcard" type="button" ${extra} style="background-image:url('assets/maps/${esc(m.id)}.webp')"><span>${esc(m.name)}${after}</span>${mapTag(m.status)}</button>`;
+    `<button class="mapcard${inRotation(m) ? '' : ' out'}" type="button" ${extra} style="background-image:url('assets/maps/${esc(m.id)}.webp')"><span>${esc(m.name)}${after}</span>${inRotation(m) ? mapTag(m.status) : '<span class="st" style="--k:#5b626c">Fora do pool</span>'}</button>`;
+  // Menu de mapas: primeiro os do map pool, depois os de fora; cada grupo em ordem alfabética.
+  const poolFirst = maps => [...maps.filter(m => inRotation(m)).sort(byName), ...maps.filter(m => !inRotation(m)).sort(byName)];
   // Mapas da rotação (o que está fora só aparece no Admin), em ordem alfabética.
   const inRotation = m => m.rotation !== false;
   const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR');
@@ -283,5 +285,5 @@ const TFT = (() => {
     paint();
   });
 
-  return { MAP_STATUS, mapTag, mapCard, inRotation, byName, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, readCollection, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail, enhanceSelects };
+  return { MAP_STATUS, mapTag, mapCard, poolFirst, inRotation, byName, TOURNAMENT_STATUS, byOrder, esc, safeUrl, load, readCollection, badge, dot, fmtDate, period, today, nextMatch, result, series, FORMAT_LABEL, header, fail, enhanceSelects };
 })();

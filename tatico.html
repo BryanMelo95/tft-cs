@@ -10,10 +10,15 @@
 <style>
 /* A lousa ocupa a janela inteira abaixo do cabeçalho */
 main.board-page{padding:10px}
-#stage{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;background:var(--band);border-radius:12px;padding:12px;color:#eceef1;min-height:calc(100vh - var(--head) - 20px);align-content:start}
+#stage{display:grid;grid-template-columns:220px minmax(0,1fr) 88px;gap:14px;background:var(--band);border-radius:12px;padding:12px;color:#eceef1;min-height:calc(100vh - var(--head) - 20px);align-content:start}
 #stage:fullscreen{border-radius:0;padding:12px 16px;height:100vh;align-content:start}
 
-/* Ferramentas (coluna da esquerda) */
+/* Mapas (coluna da esquerda) */
+.mapnav{display:grid;gap:6px;align-content:start;max-height:calc(100vh - var(--head) - 44px);overflow-y:auto;padding-right:4px}
+#stage:fullscreen .mapnav{max-height:calc(100vh - 24px)}
+.mapnav .mapcard{min-height:56px;font-size:18px}
+
+/* Ferramentas (coluna da direita) */
 .tools{display:flex;flex-direction:column;gap:6px;align-self:start}
 .tools .grp{display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid #2a2f36}
 .tools .grp:last-child{border-bottom:0}
@@ -30,16 +35,13 @@ main.board-page{padding:10px}
 
 /* Barra de cima e lousa */
 .main{display:flex;flex-direction:column;gap:10px;min-width:0}
-.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.maptabs{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 360px}
-.maptabs button{flex:none;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #2a2f36;background:#15181c;color:#d9dde3;font:600 15px Barlow,sans-serif}
-.maptabs button[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
-.maptabs .st{font-size:11px;margin-left:4px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .side{display:flex;border:1px solid #2a2f36;border-radius:8px;overflow:hidden}
 .side button{min-height:40px;min-width:54px;border:0;background:#15181c;color:#d9dde3;font:700 15px Barlow,sans-serif}
 .side button[aria-pressed=true][data-side=ct]{background:var(--ct);color:#fff}
 .side button[aria-pressed=true][data-side=tr]{background:var(--tr);color:#fff}
-.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.act.zoom{font-variant-numeric:tabular-nums}
 .act{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #2a2f36;background:#15181c;color:#d9dde3;font:600 14px Barlow,sans-serif}
 .act:hover{border-color:var(--brand)}
 .act.on{border-color:var(--brand);color:#fff}
@@ -84,11 +86,14 @@ main.board-page{padding:10px}
 .tac .del.armed{background:var(--loss);color:#fff}
 .book .none{color:#9aa4b1;font-size:14px}
 #board{display:block;border-radius:12px;background:var(--radar);touch-action:none;cursor:crosshair}
+#board.pan{cursor:move}
 #board.grab{cursor:grab}#board.grabbing{cursor:grabbing}#board.erase{cursor:not-allowed}
 .status{font-size:13px;color:#8b939e;min-height:18px}
 
-@media(max-width:760px){
+@media(max-width:1000px){
   #stage{grid-template-columns:1fr;padding:8px}
+  .mapnav{grid-auto-flow:column;grid-auto-columns:170px;max-height:none;overflow-x:auto;overflow-y:hidden}
+  .tools{order:-1}
   .tools{flex-direction:row;overflow-x:auto;gap:6px}
   .tools .grp{flex:none;flex-direction:row;border-bottom:0;border-right:1px solid #2a2f36;padding:0 6px 0 0}
   .tool{width:62px;flex:none}
@@ -102,10 +107,9 @@ main.board-page{padding:10px}
 <main class="board-page">
   <h1 class="sr-only">Mapa tático</h1>
   <div id="stage">
-    <div class="tools" role="toolbar" aria-label="Ferramentas" id="tools"></div>
+    <nav class="mapnav" role="tablist" aria-label="Mapa" id="maptabs"></nav>
     <div class="main">
       <div class="topbar">
-        <div class="maptabs" role="tablist" aria-label="Mapa" id="maptabs"></div>
         <div class="side" role="group" aria-label="Lado do TFT">
           <button type="button" data-side="ct" aria-pressed="true">CT</button>
           <button type="button" data-side="tr" aria-pressed="false">TR</button>
@@ -119,6 +123,7 @@ main.board-page{padding:10px}
           <button class="act" type="button" id="reset">Restaurar posições</button>
           <button class="act" type="button" id="png">Baixar imagem</button>
           <button class="act" type="button" id="full" title="F">Tela cheia</button>
+          <button class="act zoom" type="button" id="zoomreset" title="0" hidden>Zoom 100%</button>
         </div>
       </div>
       <form class="savebox" id="savebox" hidden>
@@ -138,6 +143,7 @@ main.board-page{padding:10px}
       </div>
       <p class="status" id="status" aria-live="polite"></p>
     </div>
+    <div class="tools" role="toolbar" aria-label="Ferramentas" id="tools"></div>
   </div>
 </main>
 <script src="assets/site.js"></script>
@@ -172,7 +178,7 @@ toolsEl.innerHTML = `
   <div class="grp">${TOOLS.slice(0, 4).map(([id, k, l]) => `<button class="tool" type="button" data-tool="${id}" aria-pressed="false" title="${l} (${k})">${ICON[id]}<span>${l}</span><kbd>${k}</kbd></button>`).join('')}</div>
   <div class="grp">${TOOLS.slice(4).map(([id, k, l]) => `<button class="tool" type="button" data-tool="${id}" aria-pressed="false" title="${l} (${k})">${ICON[id]}<span>${l}</span><kbd>${k}</kbd></button>`).join('')}</div>
   <div class="grp"><div class="swatches" role="group" aria-label="Cor do desenho">${COLORS.map(([c, l]) => `<button class="sw" type="button" data-color="${c}" style="--k:${c}" aria-label="${l}" aria-pressed="false"></button>`).join('')}</div></div>
-  <p class="hint">Ctrl + arrastar move um jogador. Backspace apaga o último desenho.</p>`;
+  <p class="hint">Shift + arrastar move um jogador. Ctrl + roda do mouse dá zoom; com zoom, arraste com o botão direito para mover o mapa. Backspace apaga o último desenho.</p>`;
 
 const setTool = t => {
   tool = t;
@@ -305,6 +311,8 @@ const draw = () => {
   ctx.clearRect(0, 0, S, S);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--radar') || '#1a1d21';
   ctx.fillRect(0, 0, S, S);
+  // zoom: tudo abaixo é desenhado no espaço da lousa (0..S) com a escala e o deslocamento do zoom
+  ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.ox, dpr * view.oy);
   const radar = img(`assets/radars/${mapId}.webp`);
   if (radar) ctx.drawImage(radar, 0, 0, S, S);
 
@@ -346,7 +354,9 @@ const wrapEl = document.getElementById('boardwrap');
 const resize = () => {
   const top = wrapEl.getBoundingClientRect().top;
   const roomH = document.fullscreenElement ? innerHeight - top - 36 : innerHeight - Math.max(top, 120) - 40;
+  const old = S;
   S = Math.floor(Math.max(280, Math.min(wrapEl.clientWidth, roomH > 280 ? roomH : wrapEl.clientWidth)));
+  if (old && old !== S) { view.ox *= S / old; view.oy *= S / old; }
   const dpr = devicePixelRatio || 1;
   board.style.width = board.style.height = `${S}px`;
   board.width = board.height = Math.round(S * dpr);
@@ -360,7 +370,35 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 /* ---------- Interação ---------- */
-const pos = e => { const r = board.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+// Zoom da lousa: escala z (1 a 5) e deslocamento em pixels de tela.
+let view = { z: 1, ox: 0, oy: 0 };
+const clampView = () => {
+  view.ox = Math.min(0, Math.max(S - S * view.z, view.ox));
+  view.oy = Math.min(0, Math.max(S - S * view.z, view.oy));
+};
+const zoomBtn = document.getElementById('zoomreset');
+const showZoom = () => {
+  zoomBtn.hidden = view.z <= 1.001;
+  zoomBtn.textContent = `Zoom ${Math.round(view.z * 100)}% · voltar ao normal`;
+};
+const resetZoom = () => { view = { z: 1, ox: 0, oy: 0 }; showZoom(); draw(); };
+zoomBtn.onclick = resetZoom;
+board.addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey) || !state) return;
+  e.preventDefault();
+  const r = board.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const z = Math.min(5, Math.max(1, view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  const wx = (mx - view.ox) / view.z, wy = (my - view.oy) / view.z;
+  view = { z, ox: mx - wx * z, oy: my - wy * z };
+  clampView(); showZoom(); draw();
+}, { passive: false });
+board.addEventListener('contextmenu', e => e.preventDefault());
+
+// Ponto do mouse em coordenadas da lousa (0..1), já descontando o zoom.
+const pos = e => {
+  const r = board.getBoundingClientRect(), k = r.width / S;
+  return [((e.clientX - r.left) / k - view.ox) / view.z / S, ((e.clientY - r.top) / k - view.oy) / view.z / S];
+};
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const segDist = (p, a, b) => {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
@@ -386,12 +424,20 @@ const hitItem = pt => {
 
 let drag = null;   // { piece, dx, dy } | { stroke } | { arrow } | { erasing }
 board.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || !state) return;
-  board.setPointerCapture(e.pointerId);
+  if (!state) return;
+  // Botão do meio ou direito: arrasta o mapa (com zoom).
+  if (e.button === 1 || e.button === 2) {
+    if (view.z <= 1.001) return;
+    e.preventDefault(); try { board.setPointerCapture(e.pointerId); } catch {}
+    drag = { pan: true, sx: e.clientX, sy: e.clientY, ox: view.ox, oy: view.oy }; board.classList.add('pan');
+    return;
+  }
+  if (e.button !== 0) return;
+  try { board.setPointerCapture(e.pointerId); } catch {}
   const pt = pos(e);
   if (tool === 'erase') { snapshot(); drag = { erasing: true, removed: 0 }; eraseAt(pt); return; }
-  // Mover peça: Ctrl + arrastar em cima dela (ou a ferramenta Mover). Sem Ctrl, a caneta desenha por cima.
-  const piece = (e.ctrlKey || e.metaKey || tool === 'move') ? hitPiece(pt) : null;
+  // Mover peça: Shift + arrastar em cima dela (ou a ferramenta Mover). Sem Shift, a caneta desenha por cima.
+  const piece = (e.shiftKey || tool === 'move') ? hitPiece(pt) : null;
   if (piece) { snapshot(); drag = { piece, dx: piece.x - pt[0], dy: piece.y - pt[1] }; board.classList.add('grabbing'); return; }
   if (tool === 'move') return;
   if (tool === 'pen') { snapshot(); const it = { type: 'stroke', color, pts: [pt] }; state.items.push(it); drag = { stroke: it }; draw(); return; }
@@ -400,8 +446,13 @@ board.addEventListener('pointerdown', e => {
 });
 board.addEventListener('pointermove', e => {
   if (!drag) {
-    // Com Ctrl em cima de uma peça, o cursor mostra que ela pode ser arrastada.
-    if (state) board.classList.toggle('grab', tool === 'move' || ((e.ctrlKey || e.metaKey) && !!hitPiece(pos(e))));
+    // Com Shift em cima de uma peça, o cursor mostra que ela pode ser arrastada.
+    if (state) board.classList.toggle('grab', tool === 'move' || (e.shiftKey && !!hitPiece(pos(e))));
+    return;
+  }
+  if (drag.pan) {
+    view.ox = drag.ox + (e.clientX - drag.sx); view.oy = drag.oy + (e.clientY - drag.sy);
+    clampView(); draw();
     return;
   }
   const pt = pos(e);
@@ -413,6 +464,7 @@ board.addEventListener('pointermove', e => {
 });
 const endDrag = () => {
   if (!drag) return;
+  if (drag.pan) { drag = null; board.classList.remove('pan'); return; }
   if (drag.arrow && dist(drag.arrow.a, drag.arrow.b) < 0.015) { state.items.pop(); undoStack.pop(); }
   if (drag.erasing && !drag.removed) undoStack.pop();
   drag = null;
@@ -433,6 +485,7 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (KEYS[k]) { e.preventDefault(); setTool(KEYS[k]); }
   else if (k === 'f') { e.preventDefault(); toggleFull(); }
+  else if (k === '0') { e.preventDefault(); resetZoom(); }
 });
 
 /* ---------- Botões ---------- */
@@ -593,8 +646,8 @@ setColor(COLORS[0][0]);
 
 Promise.all([load('team'), load('maps')]).then(([team, maps]) => {
   P = Object.fromEntries(team.players.map(p => [p.id, p]));
-  MAPS = maps.maps.filter(TFT.inRotation);
-  mapTabs.innerHTML = MAPS.map(m => `<button type="button" role="tab" data-map="${esc(m.id)}" aria-selected="false">${esc(m.name)} ${TFT.mapTag(m.status)}</button>`).join('');
+  MAPS = TFT.poolFirst(maps.maps);
+  mapTabs.innerHTML = MAPS.map(m => TFT.mapCard(m, `role="tab" data-map="${esc(m.id)}" aria-selected="false"`)).join('');
   mapTabs.onclick = e => { const b = e.target.closest('[data-map]'); if (b) open(b.dataset.map, side); };
   const [h, hs] = location.hash.slice(1).split('-');
   open(MAPS.some(m => m.id === h) ? h : MAPS[0].id, hs === 'tr' ? 'tr' : 'ct');

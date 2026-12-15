@@ -47,3 +47,5 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 ## Próximos passos combinados
 - Registrar os resultados da Gold Cup Season 9 conforme o capitão passar (formato, mapas, placar por mapa, link, positivos e a melhorar).
 - Depois: seção de táticas/jogadas por mapa.
+- Mapa tático (layout): mapas em cards à esquerda (todos; os fora do map pool em cinza com "Fora do pool", depois dos do pool — `TFT.poolFirst`), botões centralizados no topo, ferramentas à direita. **Shift + arrastar** move peça; **Ctrl + roda** dá zoom no ponto do mouse (1× a 5×), botão do meio/direito arrasta o mapa com zoom, "0" ou o botão volta ao normal.
+- Importar demo pelo site: botão "Importar demo" em Demos (só aparece se `localStorage['tft-admin']==='1'`, gravado pela página Admin). Envia o arquivo para o importador local `ferramentas/servidor_demos.py` (127.0.0.1:8766, ligado por "Abrir importador de demos.bat"; aceita só origens do site; uma importação por vez; .dem ou .dem.gz), que roda `importar_demo.py`, faz commit só de `data/demos` + `steamids.json` e git push. A página espera a partida aparecer no `index.json` publicado e abre o replay.
