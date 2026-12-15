@@ -1,15 +1,11 @@
 # TFT — contexto do projeto
 
-Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado no GitHub Pages (https://bryanmelo95.github.io/tft-cs/), com banco no Firebase.
+Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e posicionamento por mapa. Publicado no GitHub Pages (https://bryanmelo95.github.io/tft-cs/), **sem login e sem backend** (decisão do capitão, 15/12/2026).
 
 ## Como funciona
-- HTML + CSS + JS puro, sem build e sem dependências instaladas. Fontes do Google Fonts; SDK do Firebase pelo CDN (gstatic, versão fixa em `assets/firebase.js`).
-- **Banco: Firebase, projeto `tft-cs`** (conta Google pessoal do capitão, plano Spark gratuito). Firestore em `southamerica-east1`; login com Google; domínio `bryanmelo95.github.io` autorizado.
-  - Coleções: `players` (id = id do player), `tournaments` (partidas dentro do documento, em `matches`, cada uma com `id`), `members/{uid}` (quem escreve: `playerId`, `admin`), `requests/{uid}` (pedidos de acesso), `maps` (reservada para a edição de posicionamento).
-  - `firestore.rules` é a cópia versionada das regras publicadas no console: leitura pública; escrita só de membros; player edita só `links` e `avatar` do próprio perfil; admin libera acessos. Mudou o arquivo, publique no console (Firestore → Regras) — os dois têm de ficar iguais.
-  - A config em `assets/firebase.js` é pública por natureza; a proteção são as regras.
-- `TFT.load('team' | 'tournaments')` lê do Firestore; com o banco vazio ou fora do ar (8 s), cai para `data/*.json`, que ficam como reserva e carga inicial. `maps` ainda vem só de `data/maps.json`.
-- `registrar.html`: área do time (login Google). Sem cadastro → cria pedido em `requests`; admin libera em "Pedidos de acesso". Membros cadastram campeonato, lançam/editam jogos (transação na lista `matches`) e editam o próprio perfil. Admin: acessos, elenco e "Importar" (copia os JSON para o banco, só aparece com o banco vazio). Exclusão em dois toques, sem `confirm()`.
+- HTML + CSS + JS puro, sem build e sem dependências. Fontes do Google Fonts.
+- Todo o conteúdo vem de `data/*.json`, versionados no Git: é o "banco" do site. O capitão passa as informações no chat e o Claude cadastra no JSON, valida, faz commit e push. Mudança de conteúdo é edição de JSON, não de HTML.
+- Não criar página de escrita pública nem login sem o capitão pedir: o site é público e escrita aberta deixaria qualquer um apagar dados. Existe um projeto Firebase `tft-cs` (conta pessoal do capitão, plano grátis, Firestore em São Paulo com regras fechadas e login Google ativo) criado e não usado; a tentativa com página Registrar está no histórico do Git (commit f4441a2) caso volte a ser pedida.
 - Dados:
   - player: id, nome exibido, função, cor, status titular/reserva/coach, avatar, `order`, links FACEIT/Steam. Gamers Club saiu por decisão do capitão.
   - `data/maps.json`: veto (status pick/open/ban/insta por mapa) e posições de CT e TR no radar.
@@ -19,7 +15,7 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Início mostra só titulares na line e o próximo jogo do campeonato atual. Campeonatos tem busca, filtro por situação e paginação (5 por página).
 - `assets/site.js` concentra o que é comum (topo/menu, carregar dados, escapar texto, badges, datas). Reaproveite antes de criar algo novo.
 - `assets/radars/*.webp`: radares oficiais do CS2. Posições em `maps.json` são `x`/`y` em % da imagem.
-- Para rodar local: `python -m http.server 8765` na raiz e abrir `http://localhost:8765` (o login do Firebase só aceita `localhost`, não `127.0.0.1`).
+- Para rodar local: `python -m http.server 8765` na raiz e abrir `http://localhost:8765` (abrir o HTML direto do disco não carrega os JSON).
 
 ## Regras do time (decididas com o capitão)
 - No site aparecem só nicks: DON-, Paradiseg00d, Kant (FACEIT: FerKED), sbn-zoio, ElvisAplica; bmelo69 (reserva) e Souza1 (coach).
@@ -28,6 +24,5 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Veto atual: pick Anubis e Cache; em aberto Dust2 e Inferno; ban Ancient e Nuke; Mirage insta-ban.
 
 ## Próximos passos combinados
-- Capitão entra em Registrar, vira admin (criar `members/{uid}` com `admin: true` no console) e importa os dados.
-- Edição de posicionamento e veto pelo site (coleção `maps`).
+- Registrar os resultados da Gold Cup Season 9 conforme o capitão passar.
 - Depois: seção de táticas/jogadas por mapa.

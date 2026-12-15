@@ -4,8 +4,7 @@ const TFT = (() => {
     ['index.html', 'Início'],
     ['posicionamento.html', 'Posicionamento'],
     ['campeonatos.html', 'Campeonatos'],
-    ['elenco.html', 'Elenco'],
-    ['registrar.html', 'Registrar']
+    ['elenco.html', 'Elenco']
   ];
 
   const MAP_STATUS = {
@@ -26,31 +25,7 @@ const TFT = (() => {
   // Só aceita links https, para um dado mal preenchido não virar um link perigoso.
   const safeUrl = u => (/^https:\/\//i.test(u || '') ? u : '');
 
-  // Campeonatos e players vêm do banco (Firebase). Se o banco estiver vazio ou fora do ar,
-  // o site usa os arquivos data/*.json, que ficam como reserva.
-  const FIREBASE = new URL('firebase.js', document.currentScript.src).href;
-  const FROM_DB = { team: 'players', tournaments: 'tournaments' };
-  const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.name).localeCompare(String(b.name));
-
-  const fromDb = async name => {
-    const { readAll } = await import(FIREBASE);
-    const rows = await Promise.race([
-      readAll(FROM_DB[name]),
-      new Promise((_, no) => setTimeout(() => no(new Error('O banco demorou para responder.')), 8000))
-    ]);
-    if (!rows.length) return null;
-    return name === 'team' ? { name: 'TFT', tagline: 'Tá Faltando Treino', players: rows.sort(byOrder) } : rows;
-  };
-
   const load = async name => {
-    if (FROM_DB[name]) {
-      try {
-        const data = await fromDb(name);
-        if (data) return data;
-      } catch (err) {
-        console.warn('Banco indisponível; usando os arquivos de reserva.', err);
-      }
-    }
     const res = await fetch(`data/${name}.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Não foi possível carregar data/${name}.json (${res.status}).`);
     return res.json();
@@ -105,5 +80,5 @@ const TFT = (() => {
     el.innerHTML = `<p class="err">${esc(err.message)} Se você abriu o arquivo direto do computador, abra pelo endereço do site.</p>`;
   };
 
-  return { MAP_STATUS, TOURNAMENT_STATUS, FIREBASE, byOrder, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, header, fail };
+  return { MAP_STATUS, TOURNAMENT_STATUS, esc, safeUrl, load, badge, dot, fmtDate, period, today, nextMatch, result, header, fail };
 })();
