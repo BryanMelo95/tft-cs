@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-main.wrap{padding-bottom:28px}
-.intro{margin:4px 0 14px}
-#stage{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;background:var(--band);border-radius:14px;padding:12px;color:#eceef1}
+/* A lousa ocupa a janela inteira abaixo do cabeçalho */
+main.board-page{padding:10px}
+#stage{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;background:var(--band);border-radius:12px;padding:12px;color:#eceef1;min-height:calc(100vh - var(--head) - 20px);align-content:start}
 #stage:fullscreen{border-radius:0;padding:12px 16px;height:100vh;align-content:start}
 
 /* Ferramentas (coluna da esquerda) */
@@ -57,9 +57,8 @@ main.wrap{padding-bottom:28px}
 </head>
 <body>
 <header id="top"></header>
-<main class="wrap">
-  <h1>Mapa tático</h1>
-  <p class="mute intro">Lousa para explicar a ideia ao time: mova as peças, desenhe, marque as utilitárias. Fica salvo neste navegador, por mapa e por lado.</p>
+<main class="board-page">
+  <h1 class="sr-only">Mapa tático</h1>
   <div id="stage">
     <div class="tools" role="toolbar" aria-label="Ferramentas" id="tools"></div>
     <div class="main">
@@ -70,7 +69,7 @@ main.wrap{padding-bottom:28px}
           <button type="button" data-side="tr" aria-pressed="false">TR</button>
         </div>
         <div class="acts">
-          <button class="act on" type="button" id="enemies" aria-pressed="true">Adversários</button>
+          <button class="act" type="button" id="dellast" title="Backspace">Apagar último ⌫</button>
           <button class="act" type="button" id="undo" title="Ctrl+Z">Desfazer</button>
           <button class="act" type="button" id="clear">Limpar desenhos</button>
           <button class="act" type="button" id="reset">Restaurar posições</button>
@@ -105,11 +104,10 @@ const TOOLS = [
   ['smoke', '1', 'Smoke'], ['flash', '2', 'Flash'], ['molly', '3', 'Molotov'], ['he', '4', 'HE']
 ];
 const UTILS = ['smoke', 'flash', 'molly', 'he'];
-const COLORS = [['#fc6000', 'Laranja'], ['#ffffff', 'Branco'], ['#f2c623', 'Amarelo'], ['#e5383b', 'Vermelho'], ['#4aa3f0', 'Azul'], ['#3fbf6a', 'Verde']];
+const COLORS = [['#ffffff', 'Branco'], ['#fc6000', 'Laranja'], ['#f2c623', 'Amarelo'], ['#e5383b', 'Vermelho'], ['#4aa3f0', 'Azul'], ['#3fbf6a', 'Verde']];
 
 let tool = 'pen';
 let color = COLORS[0][0];
-let showEnemies = true;
 
 const toolsEl = document.getElementById('tools');
 toolsEl.innerHTML = `
@@ -137,7 +135,7 @@ const ctx = board.getContext('2d');
 const statusEl = document.getElementById('status');
 let MAPS = [], P = {};
 let mapId = '', side = 'ct';
-let state = null;       // { players:[{p,x,y}], enemies:[{n,x,y}], items:[...] } em 0..1
+let state = null;       // { players:[{p,x,y}], items:[...] } em 0..1
 let undoStack = [];
 const imgs = {};        // cache de imagens
 
@@ -148,11 +146,7 @@ const clamp = v => Math.min(0.97, Math.max(0.03, v));
 const defaults = () => {
   const m = curMap();
   const players = (m[side] || []).filter(s => P[s.p]).map(s => ({ p: s.p, x: s.x / 100, y: s.y / 100 }));
-  const other = side === 'ct' ? 'tr' : 'ct';
-  const tag = (m.tags || []).find(t => t.side === other) || { x: 50, y: side === 'ct' ? 90 : 10 };
-  const off = [[0, 0], [-0.05, 0.02], [0.05, 0.02], [-0.03, -0.04], [0.03, -0.04]];
-  const enemies = off.map(([dx, dy], i) => ({ n: i + 1, x: clamp(tag.x / 100 + dx), y: clamp(tag.y / 100 + dy * (other === 'tr' ? 1 : -1)) }));
-  return { players, enemies, items: [] };
+  return { players, items: [] };
 };
 
 const save = () => { try { localStorage.setItem(key(), JSON.stringify(state)); } catch {} };
@@ -184,7 +178,7 @@ const img = src => {
 
 /* ---------- Desenho ---------- */
 let S = 600; // tamanho da lousa em pixels de tela
-const R = { player: 0.03, enemy: 0.02, smoke: 0.04, molly: 0.03, flash: 0.025, he: 0.017 };
+const R = { player: 0.021, smoke: 0.04, molly: 0.03, flash: 0.025, he: 0.017 };
 
 const drawUtil = (it, X, Y) => {
   const r = R[it.kind] * S;
@@ -257,13 +251,6 @@ const draw = () => {
   }
   for (const it of state.items) if (it.type === 'util') drawUtil(it, it.x * S, it.y * S);
 
-  if (showEnemies) for (const e of state.enemies) {
-    const X = e.x * S, Y = e.y * S, r = R.enemy * S;
-    ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
-    ctx.lineWidth = Math.max(1.5, S * 0.0025); ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(r * 1.15)}px Barlow, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(e.n), X, Y + 1);
-  }
 
   for (const s of state.players) {
     const p = P[s.p]; if (!p) continue;
@@ -312,10 +299,9 @@ const segDist = (p, a, b) => {
   return dist(p, [a[0] + t * dx, a[1] + t * dy]);
 };
 
-// Peça embaixo do ponteiro: players, adversários e utilitárias (de cima para baixo).
+// Peça embaixo do ponteiro: players e utilitárias (de cima para baixo).
 const hitPiece = pt => {
   for (let i = state.players.length - 1; i >= 0; i--) if (dist(pt, [state.players[i].x, state.players[i].y]) < R.player * 1.15) return state.players[i];
-  if (showEnemies) for (let i = state.enemies.length - 1; i >= 0; i--) if (dist(pt, [state.enemies[i].x, state.enemies[i].y]) < R.enemy * 1.4) return state.enemies[i];
   for (let i = state.items.length - 1; i >= 0; i--) { const it = state.items[i]; if (it.type === 'util' && dist(pt, [it.x, it.y]) < R[it.kind] * 1.1) return it; }
   return null;
 };
@@ -367,6 +353,7 @@ const KEYS = Object.fromEntries(TOOLS.map(([id, k]) => [k.toLowerCase(), id]));
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, select, [contenteditable]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); deleteLast(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (KEYS[k]) { e.preventDefault(); setTool(KEYS[k]); }
@@ -382,15 +369,15 @@ document.getElementById('clear').onclick = () => {
   snapshot(); state.items = []; save(); draw(); say('Desenhos apagados. Ctrl+Z desfaz.');
 };
 document.getElementById('reset').onclick = () => {
-  snapshot(); const d = defaults(); state.players = d.players; state.enemies = d.enemies; save(); draw();
+  snapshot(); state.players = defaults().players; save(); draw();
   say('Peças de volta às posições combinadas. Ctrl+Z desfaz.');
 };
-document.getElementById('enemies').onclick = e => {
-  showEnemies = !showEnemies;
-  e.currentTarget.setAttribute('aria-pressed', String(showEnemies));
-  e.currentTarget.classList.toggle('on', showEnemies);
-  draw();
+// Apaga o último desenho (traço, seta ou utilitária), sem mexer nas peças.
+const deleteLast = () => {
+  if (!state.items.length) { say('Não há desenho para apagar.'); return; }
+  snapshot(); state.items.pop(); save(); draw();
 };
+document.getElementById('dellast').onclick = deleteLast;
 document.getElementById('png').onclick = () => {
   try {
     board.toBlob(b => {

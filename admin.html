@@ -15,7 +15,7 @@
 .who{display:flex;align-items:center;gap:10px}
 .who img{width:36px;height:36px;border-radius:50%}
 .who b{font-size:15px}
-#msg{position:sticky;top:8px;z-index:50;margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--brand);font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#msg{position:sticky;top:calc(var(--head) + 8px);z-index:50;margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--brand);font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #msg:empty{display:none}
 #msg.err{border-color:var(--loss);background:#fde8e6;color:#7a1610}
 

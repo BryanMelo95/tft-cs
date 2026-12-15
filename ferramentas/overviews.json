@@ -1,0 +1,62 @@
+{
+ "ancient": {
+  "pos_x": -2953.0,
+  "pos_y": 2164.0,
+  "scale": 5.0,
+  "size": 1024
+ },
+ "anubis": {
+  "pos_x": -2796.0,
+  "pos_y": 3328.0,
+  "scale": 5.22,
+  "size": 1024
+ },
+ "cache": {
+  "pos_x": -2000.0,
+  "pos_y": 3250.0,
+  "scale": 5.5,
+  "size": 1024
+ },
+ "dust2": {
+  "pos_x": -2476.0,
+  "pos_y": 3239.0,
+  "scale": 4.4,
+  "size": 1024
+ },
+ "inferno": {
+  "pos_x": -2087.0,
+  "pos_y": 3870.0,
+  "scale": 4.9,
+  "size": 1024
+ },
+ "mirage": {
+  "pos_x": -3230.0,
+  "pos_y": 1713.0,
+  "scale": 5.0,
+  "size": 1024
+ },
+ "nuke": {
+  "pos_x": -3453.0,
+  "pos_y": 2887.0,
+  "scale": 7.0,
+  "size": 1024
+ },
+ "overpass": {
+  "pos_x": -4831.0,
+  "pos_y": 1781.0,
+  "scale": 5.2,
+  "size": 1024
+ },
+ "train": {
+  "pos_x": -2308.0,
+  "pos_y": 2078.0,
+  "scale": 4.082077,
+  "size": 1024
+ },
+ "vertigo": {
+  "pos_x": -3168.0,
+  "pos_y": 1762.0,
+  "scale": 4.0,
+  "size": 1024
+ }
+}

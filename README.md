@@ -6,6 +6,14 @@ O site não tem login para quem visita. Só o admin (DON-) publica, pela página
 
 Elenco e campeonatos ficam no banco (Firebase). Os arquivos da pasta `data/` ficam como reserva: o site só usa os arquivos se o banco estiver vazio ou fora do ar. O veto e as posições dos mapas ainda são editados pelo arquivo `data/maps.json`.
 
+## Importar uma demo
+
+Arraste o arquivo `.dem` em cima de **`Importar demo.bat`**, na pasta do projeto. Ele pergunta o adversário e a data, lê a demo, gera o replay 2D de cada round e publica. Em cerca de um minuto a partida aparece em **Demos** no site.
+
+O TFT é reconhecido sozinho pelos perfis da Steam do elenco. Para importar a demo de outro time, informe o nome do time acompanhado e se ele começou de CT ou TR.
+
+Precisa do Python do projeto cs2coach (`D:\Desenvolvimento\cs2coach\.venv`), que já tem o leitor de demos instalado.
+
 ## Editar pelos arquivos
 
 Abra o arquivo certo aqui no GitHub (dá para fazer pelo celular, no ícone de lápis) e salve com **Commit changes**. O site se atualiza sozinho em cerca de um minuto.

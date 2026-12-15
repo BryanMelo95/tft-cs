@@ -5,6 +5,7 @@ const TFT = (() => {
     ['posicionamento.html', 'Posicionamento'],
     ['tatico.html', 'Mapa tático'],
     ['campeonatos.html', 'Campeonatos'],
+    ['demos.html', 'Demos'],
     ['elenco.html', 'Elenco']
   ];
 
