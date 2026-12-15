@@ -20,7 +20,7 @@ PAK = sys.argv[1] if len(sys.argv) > 1 else "D:/SteamLibrary/steamapps/common/Co
 MAPS = ["ancient", "anubis", "cache", "cbble", "dust2", "inferno", "mirage", "nuke", "overpass", "train", "vertigo"]
 
 pak = vpk.open(PAK)
-os.makedirs(os.path.join(ROOT, "assets", "maps"), exist_ok=True)
+os.makedirs(os.path.join(ROOT, "public", "assets", "maps"), exist_ok=True)
 ov_path = os.path.join(ROOT, "ferramentas", "overviews.json")
 overviews = json.load(open(ov_path, encoding="utf-8"))
 
@@ -51,12 +51,12 @@ for m in MAPS:
         if h > th:
             top = (h - th) // 2
             im = im.crop((0, top, w, top + th))
-        im.save(os.path.join(ROOT, "assets", "maps", f"{m}.webp"), "WEBP", quality=80, method=6)
+        im.save(os.path.join(ROOT, "public", "assets", "maps", f"{m}.webp"), "WEBP", quality=80, method=6)
         done.append("imagem")
     # O ícone oficial (map_icon_<mapa>.vsvg_c, SVG em texto) existe, mas é pesado demais (até 240 KB);
     # o site usa só a imagem acima.
     # radar e coordenadas (só o que faltar)
-    radar_out = os.path.join(ROOT, "assets", "radars", f"{m}.webp")
+    radar_out = os.path.join(ROOT, "public", "assets", "radars", f"{m}.webp")
     if not os.path.exists(radar_out):
         data = read(f"panorama/images/overheadmaps/{key}_radar_psd.vtex_c") or read(f"panorama/images/overheadmaps/{key}_radar_tga.vtex_c")
         if data:

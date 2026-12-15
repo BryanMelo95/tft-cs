@@ -58,3 +58,11 @@ Site estático do time de CS2 TFT (Tá Faltando Treino): campeonatos, elenco e p
 - Livro: card e tática aberta mostram o que a tática usa (smokes, molotovs, flashes, HEs, setas).
 - Molotov: mesmo desenho da smoke, em laranja, sem a bolinha do meio (pedido do capitão).
 - Vercel: `vercel.json` com `cleanUrls` (endereços sem .html; o antigo redireciona), `/data/*` sem cache e `/assets/*` com 1 h. `.vercelignore` tira ferramentas, .bat, docs e `.env*` da publicação. A Vercel conectada ao **conector do Claude** é a da Soccius (adm@soccius.com) — não usar para este site; a linha de comando local está logada na conta pessoal `bryanmelo95` (escopo `bryan-melos-projects`). Firebase: `tft-cs.vercel.app` autorizado no login; importador local aceita a origem da Vercel.
+
+## Versão 2 (Next.js) — em andamento na branch `v2`
+- Stack: Next.js 16.5 (App Router, Cache Components, Turbopack) + React 19 + TypeScript + Tailwind 4 + Motion (`motion/react`) + Firebase. Antes de mexer em código do Next, leia `node_modules/next/dist/docs/` (a versão tem mudanças). `npm run build` antes de publicar.
+- Estrutura: `src/app` (páginas), `src/components` (topo, ui, select), `src/lib/tft.ts` (tipos, banco REST com reserva JSON, regras: series, MAP_STATUS...), `src/lib/use-data.ts` (dados carregados no navegador, como antes: o que o Admin grava aparece na hora), `src/lib/pages.ts` (menu e quais páginas ainda são o HTML antigo).
+- `assets/` e `data/` agora ficam em `public/` (mesmos endereços `/assets/...` e `/data/...`). Importador, servidor de demos, .bat e `extrair_mapas.py` já gravam em `public/...`.
+- Páginas ainda não reescritas continuam como HTML em `public/<pagina>.html`, servidas no endereço limpo por `rewrites` do `next.config.ts` (lista `LEGACY` em `src/lib/pages.ts`). Ao reescrever uma página: crie `src/app/<pagina>/`, apague o HTML e tire `legacy` do item em `pages.ts`.
+- Feitas: base (topo com pílula animada, menu do celular, cards, lista de opções, esqueleto de carregamento, transição entre páginas), Início, Elenco, Campeonatos. Faltam: Posicionamento, Livro tático, Mapa tático, Demos, Admin.
+- Prévia: cada push na branch `v2` gera um endereço de prévia na Vercel; produção (`main`) só muda no corte, com aprovação do capitão.

@@ -29,8 +29,8 @@ if errorlevel 1 (
 
 echo.
 echo Publicando no site...
-git add data/demos ferramentas/steamids.json
-git commit -m "Demo: %~nx1" -- data/demos ferramentas/steamids.json >nul
+git add public/data/demos ferramentas/steamids.json
+git commit -m "Demo: %~nx1" -- public/data/demos ferramentas/steamids.json >nul
 git push
 if errorlevel 1 (
   echo Nao consegui publicar. Os arquivos ficaram na pasta data\demos.

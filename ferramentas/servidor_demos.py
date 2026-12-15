@@ -99,12 +99,12 @@ class Handler(BaseHTTPRequestHandler):
             pronto = next((l for l in log.splitlines() if l.startswith("Pronto:")), "")
             mid = pronto.split("·")[0].replace("Pronto:", "").strip() if pronto else ""
 
-            run(["git", "add", "data/demos", "ferramentas/steamids.json"])
-            run(["git", "commit", "-m", f"Demo: {mid or nome}", "--", "data/demos", "ferramentas/steamids.json"])
+            run(["git", "add", "public/data/demos", "ferramentas/steamids.json"])
+            run(["git", "commit", "-m", f"Demo: {mid or nome}", "--", "public/data/demos", "ferramentas/steamids.json"])
             code, glog = run(["git", "push"])
             print(glog or "Publicado.", flush=True)
             if code != 0:
-                self.reply(500, {"ok": False, "erro": "A demo foi lida, mas não consegui publicar (git push). Os arquivos ficaram em data/demos.", "log": glog})
+                self.reply(500, {"ok": False, "erro": "A demo foi lida, mas não consegui publicar (git push). Os arquivos ficaram em public/data/demos.", "log": glog})
                 return
             self.reply(200, {"ok": True, "id": mid, "resumo": pronto.replace("Pronto:", "").strip()})
         except Exception as e:  # noqa: BLE001

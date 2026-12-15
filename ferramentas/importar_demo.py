@@ -4,7 +4,7 @@ Uso (com o Python do cs2coach, que já tem o demoparser2 instalado):
   D:/Desenvolvimento/cs2coach/.venv/Scripts/python ferramentas/importar_demo.py <demo.dem>
       [--adversario X] [--data AAAA-MM-DD] [--campeonato X] [--time X] [--lado-inicial CT|TR]  (todos opcionais)
 
-Gera data/demos/<id>/rNN.json (um arquivo por round) e atualiza data/demos/index.json.
+Gera public/data/demos/<id>/rNN.json (um arquivo por round) e atualiza public/data/demos/index.json.
 Posições a cada 0,5 s, convertidas para o radar oficial (0..1000), como no cs2coach.
 
 O time do TFT é reconhecido pelo SteamID dos perfis da Steam cadastrados no elenco (banco do site,
@@ -19,7 +19,7 @@ from demoparser2 import DemoParser
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "ferramentas")
-OUT = os.path.join(ROOT, "data", "demos")
+OUT = os.path.join(ROOT, "public", "data", "demos")
 TICK = 64
 STEP = 32  # 0,5 s
 FIRESTORE = "https://firestore.googleapis.com/v1/projects/tft-cs/databases/(default)/documents/players?pageSize=300&key=AIzaSyCxVPw2HdXgZ6tNOv9EEvyMhbkpSThgR3I"
@@ -58,7 +58,7 @@ def site_players():
             return out
     except Exception as e:
         log("Banco indisponível, usando data/team.json:", e)
-    team = json.load(open(os.path.join(ROOT, "data", "team.json"), encoding="utf-8"))
+    team = json.load(open(os.path.join(ROOT, "public", "data", "team.json"), encoding="utf-8"))
     return [{"id": p["id"], "name": p["name"], "steam": p.get("links", {}).get("steam", "")} for p in team["players"]]
 
 
@@ -393,4 +393,4 @@ index.append({"id": mid, "map": map_id, "date": date, "team": team_name, "oppone
 index.sort(key=lambda x: x["date"], reverse=True)
 json.dump(index, open(index_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-log(f"Pronto: {mid} · {team_name} {us_score} × {them_score} {opp} · {len(rounds)} rounds em data/demos/{mid}/")
+log(f"Pronto: {mid} · {team_name} {us_score} × {them_score} {opp} · {len(rounds)} rounds em public/data/demos/{mid}/")

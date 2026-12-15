@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Cores do TFT. A marca é o laranja do escudo (assets/tft.webp). */
+@theme {
+  --color-bg: light-dark(#ffffff, #0f1113);
+  --color-ink: light-dark(#14171b, #eceef1);
+  --color-mute: light-dark(#5b626c, #a2a9b3);
+  --color-line: light-dark(#e2e5e9, #262a30);
+  --color-card: light-dark(#f3f5f7, #171a1e);
+  --color-card-hi: light-dark(#e9ecf0, #1f2329);
+  --color-band: #0d0d0f;
+  --color-brand: #fc6000;
+  --color-brand-hi: #ff7a26;
+  --color-ct: #3f6fb0;
+  --color-tr: #a0661b;
+  --color-pick: #1d8a4e;
+  --color-open: #8a6d12;
+  --color-ban: #b3261e;
+  --color-win: #1d8a4e;
+  --color-loss: #b3261e;
+  --color-radar: #1a1d21;
+  --color-focus: #f2c623;
+
+  --breakpoint-xs: 30rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+  --head: 68px;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    min-width: 0;
+  }
+  html {
+    scroll-padding-top: calc(var(--head) + 12px);
+  }
+  body {
+    @apply bg-bg text-ink font-sans text-base leading-[1.55] overflow-x-clip;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold leading-[1.05];
+  }
+  h1 {
+    font-size: clamp(34px, 5vw, 52px);
+  }
+  h2 {
+    font-size: clamp(28px, 3.6vw, 40px);
+  }
+  h3 {
+    @apply text-2xl;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Barras de rolagem na cor do time */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand) var(--color-line);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-line);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-brand);
+    border-radius: 10px;
+    border: 2px solid var(--color-line);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-hi);
+  }
+}
+
+@utility wrap {
+  @apply mx-auto w-full max-w-[1560px];
+  padding-inline: max(16px, 4vw);
+}
+
+/* Brilho que passa no esqueleto enquanto os dados chegam */
+@utility shimmer {
+  background: linear-gradient(100deg, var(--color-card) 30%, var(--color-card-hi) 50%, var(--color-card) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
