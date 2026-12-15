@@ -9,11 +9,13 @@ const TFT = (() => {
     ['elenco.html', 'Elenco']
   ];
 
+  // Classificação do mapa no veto (o capitão escolhe no Admin).
   const MAP_STATUS = {
-    pick: { label: 'Pick', k: 'var(--pick)' },
     open: { label: 'Em aberto', k: 'var(--open)' },
-    ban: { label: 'Ban', k: 'var(--ban)' },
-    insta: { label: 'Insta-ban', k: 'var(--ban)' }
+    pick: { label: 'Jogamos bem', k: 'var(--pick)' },
+    meh: { label: 'Jogamos mais ou menos', k: '#b5651d' },
+    ban: { label: 'Somos uma bosta', k: 'var(--ban)' },
+    insta: { label: 'Insta-ban', k: '#7a1610' }
   };
 
   const TOURNAMENT_STATUS = {

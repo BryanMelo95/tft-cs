@@ -575,7 +575,7 @@ const renderGames = () => {
 };
 
 /* ---------- Posicionamento ---------- */
-const VETO = [['pick', 'Pick — jogamos bem'], ['open', 'Em aberto'], ['ban', 'Ban'], ['insta', 'Insta-ban']];
+const VETO = Object.entries(TFT.MAP_STATUS).map(([k, s]) => [k, s.label]);
 const clone = o => JSON.parse(JSON.stringify(o));
 const draftOf = id => (drafts[id] ||= clone(maps.find(m => m.id === id)));
 const isDirty = id => drafts[id] && JSON.stringify(drafts[id]) !== JSON.stringify(maps.find(m => m.id === id));

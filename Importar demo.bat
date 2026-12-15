@@ -22,12 +22,14 @@ echo Demo: %~nx1
 echo.
 set /p "ADV=Adversario (ex.: Artigo 288): "
 set /p "DATA=Data do jogo AAAA-MM-DD (Enter = data do arquivo): "
+set /p "CAMP=Campeonato (ex.: Gold Cup Season 9; Enter = nenhum): "
 set /p "TIME=Time acompanhado (Enter = TFT, reconhecido pelo elenco): "
 set "LADO="
 if not "%TIME%"=="" set /p "LADO=Esse time comecou de CT ou TR? "
 
 set "ARGS=--adversario "%ADV%""
 if not "%DATA%"=="" set "ARGS=%ARGS% --data %DATA%"
+if not "%CAMP%"=="" set "ARGS=%ARGS% --campeonato "%CAMP%""
 if not "%TIME%"=="" set "ARGS=%ARGS% --time "%TIME%""
 if not "%LADO%"=="" set "ARGS=%ARGS% --lado-inicial %LADO%"
 

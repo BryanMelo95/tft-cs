@@ -16,7 +16,7 @@ main.wrap{padding-top:18px}
 .grp h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 6px;color:var(--mute)}
 .grp h2::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--k)}
 .grp small{display:block;color:var(--mute);font-size:13px;margin:4px 2px 0}
-.mapbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;margin-bottom:4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;text-align:left;box-shadow:inset 3px 0 0 var(--k)}
+.mapbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 14px;margin-bottom:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left}
 .mapbtn:hover{border-color:var(--brand)}
 .mapbtn[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#111}
 .mapbtn .st{font-size:12px}
@@ -85,12 +85,6 @@ main.wrap{padding-top:18px}
 const { MAP_STATUS, esc, load, badge, dot, header, fail } = TFT;
 header();
 
-const GROUPS = [
-  { key: 'pick', title: 'Jogamos bem', k: 'var(--pick)', statuses: ['pick'] },
-  { key: 'open', title: 'Em aberto', k: 'var(--open)', statuses: ['open'] },
-  { key: 'ban', title: 'Não jogamos', k: 'var(--ban)', statuses: ['ban', 'insta'] }
-];
-
 const start = ({ team, data }) => {
   const P = Object.fromEntries(team.players.map(p => [p.id, p]));
   const ORDER = team.players.map(p => p.id);
@@ -100,14 +94,10 @@ const start = ({ team, data }) => {
   const view = document.getElementById('view');
   let side = 'ct';
 
-  nav.innerHTML = GROUPS.map(g => {
-    const list = MAPS.filter(m => g.statuses.includes(m.status));
-    if (!list.length) return '';
-    const note = data.veto_notes?.[g.key];
-    return `<div class="grp" style="--k:${g.k}"><h2>${esc(g.title)}</h2>
-      ${list.map(m => `<button class="mapbtn" type="button" role="tab" data-id="${esc(m.id)}" aria-selected="false" style="--k:${g.k}">${esc(m.name)}${m.status === 'insta' ? badge(MAP_STATUS, 'insta') : ''}</button>`).join('')}
-      ${note ? `<small>${esc(note)}</small>` : ''}</div>`;
-  }).join('') + `<div class="sumbtn"><button class="mapbtn" type="button" role="tab" data-id="resumo" aria-selected="false">Resumo das posições</button></div>`;
+  // Menu só com o nome dos mapas; a classificação aparece quando o mapa é aberto.
+  nav.innerHTML = `<div class="grp">${MAPS.map(m => `<button class="mapbtn" type="button" role="tab" data-id="${esc(m.id)}" aria-selected="false">${esc(m.name)}</button>`).join('')}</div>
+    <div class="sumbtn"><button class="mapbtn" type="button" role="tab" data-id="resumo" aria-selected="false">Resumo das posições</button></div>`;
+  const vetoNote = st => data.veto_notes?.[st === 'insta' ? 'ban' : st] || '';
 
   const renderMap = m => {
     const spots = (m[side] || []).filter(s => P[s.p]);
@@ -124,9 +114,10 @@ const start = ({ team, data }) => {
         ${spots.map(s => `<div class="mk${s.rotacao ? ' rot' : ''}" data-p="${esc(s.p)}" style="left:${+s.x}%;top:${+s.y}%">${dot(P[s.p], true)}<span class="lb">${esc(P[s.p].name)}</span></div>`).join('')}
       </div>
       <div class="list">
-        ${spots.length ? spots.map(s => `<div class="row" data-p="${esc(s.p)}" style="--c:${esc(P[s.p].color)}">${dot(P[s.p], true)}<div><b>${esc(P[s.p].name)}</b><span>${esc(s.pos)}${s.rotacao ? ' <span class="rot">· rotação</span>' : ''}</span></div></div>`).join('')
+        ${spots.length ? spots.map(s => `<div class="row" data-p="${esc(s.p)}" style="--c:${esc(P[s.p].color)}">${dot(P[s.p], true)}<div><b>${esc(P[s.p].name)}</b><span>${esc(s.pos)}</span></div></div>`).join('')
           : '<p class="mute">Nenhuma posição cadastrada neste lado.</p>'}
         ${note ? `<p class="note">${esc(note)}</p>` : ''}
+        ${vetoNote(m.status) ? `<p class="note">${esc(vetoNote(m.status))}</p>` : ''}
       </div>
     </div>`;
   };

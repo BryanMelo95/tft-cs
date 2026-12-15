@@ -9,6 +9,17 @@
 <link rel="stylesheet" href="assets/site.css">
 <style>
 /* ---------- Lista de partidas ---------- */
+main.wrap{padding-top:20px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.tools[hidden]{display:none}
+.tools label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mute);min-width:200px}
+.tools label[hidden]{display:none}
+.tools label.grow{flex:1 1 320px}
+.tools input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px}
+.tools input:focus{border-color:var(--brand);outline:none}
+.count{margin:6px 0 12px;color:var(--mute);font-size:14px}
+.count:empty{display:none}
+.match .tour{color:#d9dde3;font-size:14px;font-weight:600}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .match{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px;min-height:190px;padding:18px;border-radius:14px;border:1px solid var(--line);background:#111418;color:#eceef1;text-align:left}
 .match::before{content:'';position:absolute;inset:0;background:var(--img) center/cover;opacity:.22;transition:opacity .2s,transform .3s}
@@ -141,7 +152,13 @@
 <header id="top"></header>
 <main class="wrap">
   <h1 class="sr-only">Demos</h1>
-  <div id="matches" class="mgrid" aria-live="polite"></div>
+  <div class="tools" id="tools" role="search" hidden>
+    <label class="grow">Buscar<input id="q" type="search" placeholder="Adversário, campeonato, mapa ou data (ex.: 15/12)" autocomplete="off"></label>
+    <label>Mapa<select id="fmap"><option value="">Todos</option></select></label>
+    <label>Campeonato<select id="ftour"><option value="">Todos</option></select></label>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div id="matches" class="mgrid"></div>
 </main>
 
 <div id="viewer" hidden role="region" aria-label="Replay da partida">
@@ -218,6 +235,26 @@ const avatar = (pl, us) => {
 };
 
 /* ---------- Lista de partidas ---------- */
+// Busca sem diferenciar maiúscula nem acento; a data entra em vários formatos (2026-12-15, 15/12, 15 de dez.).
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const haystack = m => {
+  const [y, mo, d] = String(m.date).split('-');
+  return norm([m.opponent, m.team, m.tournament, MAPNAME[m.map] || m.map, m.date, `${d}/${mo}`, `${d}/${mo}/${y}`, fmtDate(m.date)].join(' '));
+};
+
+const setupFilters = () => {
+  $('tools').hidden = !index.length;
+  const maps = [...new Set(index.map(m => m.map))].sort();
+  const tours = [...new Set(index.map(m => m.tournament).filter(Boolean))].sort();
+  $('fmap').insertAdjacentHTML('beforeend', maps.map(m => `<option value="${esc(m)}">${esc(MAPNAME[m] || m)}</option>`).join(''));
+  $('ftour').insertAdjacentHTML('beforeend', tours.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(''));
+  $('ftour').closest('label').hidden = !tours.length;
+  TFT.enhanceSelects($('tools'));
+  $('q').oninput = renderList;
+  $('fmap').onchange = renderList;
+  $('ftour').onchange = renderList;
+};
+
 const renderList = () => {
   const el = $('matches');
   if (!index.length) {
@@ -225,11 +262,16 @@ const renderList = () => {
       <p>Arraste o arquivo .dem em cima de <code>Importar demo.bat</code>, na pasta do projeto, ou mande a demo para o Claude.</p></div>`;
     return;
   }
-  el.innerHTML = index.map(m => {
+  const q = norm($('q').value.trim()), fm = $('fmap').value, ft = $('ftour').value;
+  const list = index.filter(m => (!fm || m.map === fm) && (!ft || m.tournament === ft) && (!q || haystack(m).includes(q)));
+  $('count').textContent = `${list.length} de ${index.length} partida${index.length === 1 ? '' : 's'}`;
+  if (!list.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhuma partida encontrada com essa busca.</div>'; return; }
+  el.innerHTML = list.map(m => {
     const [a, b] = m.score.split('-');
     return `<button class="match" type="button" data-id="${esc(m.id)}" style="--img:url('assets/radars/${esc(m.map)}.webp')">
       <span class="map">${esc(MAPNAME[m.map] || m.map)}</span>
       <span class="sc">${esc(m.team || 'TFT')} ${esc(a)} × ${esc(b)} ${esc(m.opponent)}</span>
+      ${m.tournament ? `<span class="tour">${esc(m.tournament)}</span>` : ''}
       <span class="meta">${fmtDate(m.date)} · ${m.rounds.length} rounds <span class="tag ${m.won ? 'v' : 'd'}">${m.won ? 'Vitória' : 'Derrota'}</span></span>
       <span class="go">Ver demo</span>
     </button>`;
@@ -568,6 +610,7 @@ Promise.all([
 ]).then(([team, idx]) => {
   P = Object.fromEntries(team.players.map(p => [p.id, p]));
   index = idx;
+  setupFilters();
   renderList();
   const [, id, n] = location.hash.match(/^#(.+)-r(\d+)$/) || [];
   if (id && index.some(m => m.id === id)) openMatch(id, +n || 1);
