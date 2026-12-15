@@ -88,22 +88,22 @@ export function MapNav({ label, children }: { label: string; children: React.Rea
 }
 
 // Botões CT / TR com o símbolo oficial; o fundo colorido desliza para o lado escolhido.
-export function SideToggle({ side, onChange, className }: { side: Side; onChange: (s: Side) => void; className?: string }) {
+export function SideToggle({ side, onChange, className, dark, compact }: { side: Side; onChange: (s: Side) => void; className?: string; dark?: boolean; compact?: boolean }) {
   return (
-    <div role="group" aria-label="Lado" className={cx("inline-flex overflow-hidden rounded-[10px] border border-line bg-card", className)}>
+    <div role="group" aria-label="Lado" className={cx("inline-flex overflow-hidden rounded-[10px] border", dark ? "border-[#2a2f36] bg-[#15181c] text-[#d9dde3]" : "border-line bg-card", className)}>
       {(["ct", "tr"] as const).map((s) => (
         <button
           key={s}
           type="button"
           aria-pressed={side === s}
           onClick={() => onChange(s)}
-          className={cx("relative inline-flex min-h-11 min-w-[76px] items-center gap-2 px-4 font-bold transition-colors", side === s ? "text-white" : "hover:bg-card-hi")}
+          className={cx("relative inline-flex items-center gap-2 font-bold transition-colors", compact ? "min-h-10 min-w-[54px] px-3 text-[15px]" : "min-h-11 min-w-[76px] px-4", side === s ? "text-white" : dark ? "hover:bg-[#1c2026]" : "hover:bg-card-hi")}
         >
           {side === s && (
             <motion.span layoutId="side-pill" aria-hidden className={cx("absolute inset-0", s === "ct" ? "bg-ct" : "bg-tr")} />
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SIDES[s].logo} alt="" className="relative size-6" />
+          <img src={SIDES[s].logo} alt="" className={cx("relative", compact ? "size-[22px]" : "size-6")} />
           <span className="relative">{SIDES[s].label}</span>
         </button>
       ))}

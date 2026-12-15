@@ -3,7 +3,7 @@
 export const PAGES = [
   { href: "/", label: "Início" },
   { href: "/posicionamento", label: "Posicionamento" },
-  { href: "/tatico", label: "Mapa tático", legacy: true },
+  { href: "/tatico", label: "Mapa tático" },
   { href: "/livro", label: "Livro tático" },
   { href: "/campeonatos", label: "Campeonatos" },
   { href: "/demos", label: "Demos", legacy: true },

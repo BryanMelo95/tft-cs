@@ -30,6 +30,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 // Táticas do banco, lidas uma vez por visita.
 function useTactics() {
   const [state, setState] = useState<{ list: Tactic[]; error: Error | null; ready: boolean }>({ list: [], error: null, ready: false });
+  const remove = useCallback((id: string) => setState((x) => ({ ...x, list: x.list.filter((t) => t.id !== id) })), []);
   useEffect(() => {
     let alive = true;
     readCollection<Tactic>("tactics")
@@ -39,7 +40,7 @@ function useTactics() {
       alive = false;
     };
   }, []);
-  return state;
+  return { ...state, remove };
 }
 
 export function Book() {
@@ -125,7 +126,7 @@ export function Book() {
           </motion.div>
         </AnimatePresence>
       </section>
-      <TacticModal t={open} size={size} P={P} mapName={mapName} onClose={close} />
+      <TacticModal t={open} size={size} P={P} mapName={mapName} onClose={close} onDeleted={(id) => { tac.remove(id); close(); }} />
     </div>
   );
 }
@@ -285,7 +286,55 @@ function MapView({ m, tactics, P, onOpen }: { m: GameMap; tactics: Tactic[]; P: 
 }
 
 /* ---------- Tática aberta ---------- */
-function TacticModal({ t, size, P, mapName, onClose }: { t: Tactic | null; size: number; P: Record<string, Player>; mapName: (id: string) => string; onClose: () => void }) {
+function TacticModal({
+  t,
+  size,
+  P,
+  mapName,
+  onClose,
+  onDeleted,
+}: {
+  t: Tactic | null;
+  size: number;
+  P: Record<string, Player>;
+  mapName: (id: string) => string;
+  onClose: () => void;
+  onDeleted: (id: string) => void;
+}) {
+  // Excluir em dois toques: o primeiro arma, o segundo (em até 4 s) apaga. Só o admin consegue.
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  // Outra tática aberta: desarma e limpa o erro.
+  const [lastT, setLastT] = useState(t);
+  if (lastT !== t) {
+    setLastT(t);
+    setArmed(false);
+    setErr("");
+  }
+  useEffect(() => {
+    if (!armed) return;
+    const x = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(x);
+  }, [armed]);
+  const del = async () => {
+    if (!t) return;
+    if (!armed) return setArmed(true);
+    setBusy(true);
+    setErr("");
+    try {
+      const fb = await import("@/lib/firebase");
+      await fb.adminSession();
+      await fb.deleteDoc(fb.doc(fb.db, "tactics", t.id));
+      onDeleted(t.id);
+    } catch (e) {
+      const x = e as { code?: string; message?: string };
+      setErr(x.code === "auth/popup-closed-by-user" ? "Login cancelado. Nada foi excluído." : x.message || "Não foi possível excluir.");
+      setArmed(false);
+    } finally {
+      setBusy(false);
+    }
+  };
   const cv = useRef<HTMLCanvasElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const back = useRef<Element | null>(null);
@@ -339,6 +388,7 @@ function TacticModal({ t, size, P, mapName, onClose }: { t: Tactic | null; size:
                 ))}
               </div>
               {t.notes && <p className="whitespace-pre-line text-[#c9ced6]">{t.notes}</p>}
+              {err && <p className="rounded-lg bg-[#3a1512] px-3 py-2 text-sm text-[#ffb3ad]">{err}</p>}
               {!!uses(t).length && (
                 <div className="grid gap-1.5 text-[15px] text-[#d9dde3]">
                   <b className="font-display text-base tracking-[.05em] text-[#9aa4b1] uppercase">Na tática</b>
@@ -359,6 +409,19 @@ function TacticModal({ t, size, P, mapName, onClose }: { t: Tactic | null; size:
                 >
                   Editar no mapa tático
                 </motion.a>
+                <motion.button
+                  type="button"
+                  disabled={busy}
+                  onClick={del}
+                  animate={armed ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className={cx(
+                    "inline-flex min-h-11 items-center rounded-lg border px-4 text-[15px] font-bold disabled:opacity-60",
+                    armed ? "border-loss bg-loss text-white" : "border-[#6b2a26] text-[#ff8a8a] hover:border-loss",
+                  )}
+                >
+                  {armed ? "Confirmar exclusão" : "Excluir"}
+                </motion.button>
                 <button
                   ref={closeBtn}
                   type="button"
