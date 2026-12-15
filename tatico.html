@@ -322,12 +322,12 @@ const pill = (text, X, Y) => {
 };
 
 const draw = () => {
-  if (!state) return;
   const dpr = devicePixelRatio || 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, CW, CH);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--radar') || '#1a1d21';
   ctx.fillRect(0, 0, CW, CH);
+  if (!state) return;   // nenhum mapa escolhido ainda
   // zoom: tudo abaixo é desenhado no espaço da lousa (0..S) com a escala e o deslocamento do zoom
   ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * (view.ox + BX * view.z), dpr * (view.oy + BY * view.z));
   const radar = img(`assets/radars/${mapId}.webp`);
@@ -512,21 +512,27 @@ document.addEventListener('keydown', e => {
 const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.()).catch?.(() => {});
 document.getElementById('full').onclick = toggleFull;
 document.getElementById('undo').onclick = undo;
+// Sem mapa escolhido, os botões da lousa não fazem nada.
+const noMap = () => { if (state) return false; say('Escolha um mapa.'); return true; };
 document.getElementById('clear').onclick = () => {
+  if (noMap()) return;
   if (!state.items.length) { say('Não há desenhos para limpar.'); return; }
   snapshot(); state.items = []; save(); draw(); say('Desenhos apagados. Ctrl+Z desfaz.');
 };
 document.getElementById('reset').onclick = () => {
+  if (noMap()) return;
   snapshot(); state.players = defaults().players; save(); draw();
   say('Peças de volta às posições combinadas. Ctrl+Z desfaz.');
 };
 // Apaga o último desenho (traço, seta ou utilitária), sem mexer nas peças.
 const deleteLast = () => {
+  if (noMap()) return;
   if (!state.items.length) { say('Não há desenho para apagar.'); return; }
   snapshot(); state.items.pop(); save(); draw();
 };
 document.getElementById('dellast').onclick = deleteLast;
 document.getElementById('png').onclick = () => {
+  if (noMap()) return;
   try {
     board.toBlob(b => {
       if (!b) { say('Não foi possível gerar a imagem.'); return; }
@@ -539,7 +545,8 @@ document.getElementById('png').onclick = () => {
   } catch { say('Não foi possível gerar a imagem por causa de uma foto externa.'); }
 };
 
-document.querySelectorAll('.side [data-side]').forEach(b => b.onclick = () => open(mapId, b.dataset.side));
+const setSide = sd => { side = sd; document.querySelectorAll('.side [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === sd))); };
+document.querySelectorAll('.side [data-side]').forEach(b => b.onclick = () => (mapId ? open(mapId, b.dataset.side) : setSide(b.dataset.side)));
 
 /* ---------- Livro tático ---------- */
 // Ver é livre (leitura pública do banco). Salvar e excluir pedem o login do admin.
@@ -565,10 +572,10 @@ const loadTactics = async () => {
 // Gaveta: táticas do mapa aberto (ou de todos), sempre separadas em CT e TR.
 const renderBook = () => {
   const mapName = id => MAPS.find(m => m.id === id)?.name || id;
-  const list = bookAll ? tactics : tactics.filter(t => t.map === mapId);
+  const list = (bookAll || !mapId) ? tactics : tactics.filter(t => t.map === mapId);
   const item = t => `<div class="tac">
       <button class="open" type="button" data-tac="${esc(t.id)}"><b>${esc(t.name)}</b>
-        <small>${t.kind ? `<span class="kd">${esc(KIND[t.kind] || t.kind)}</span>` : ''}${bookAll ? `${esc(mapName(t.map))} · ` : ''}${esc(new Date(t.createdAt).toLocaleDateString('pt-BR'))}</small>
+        <small>${t.kind ? `<span class="kd">${esc(KIND[t.kind] || t.kind)}</span>` : ''}${(bookAll || !mapId) ? `${esc(mapName(t.map))} · ` : ''}${esc(new Date(t.createdAt).toLocaleDateString('pt-BR'))}</small>
         ${t.notes ? `<small>${esc(t.notes)}</small>` : ''}</button>
       <button class="del" type="button" data-del="${esc(t.id)}">Excluir</button>
     </div>`;
@@ -579,11 +586,11 @@ const renderBook = () => {
   };
   const sides = side === 'tr' ? sideBlock('tr', 'TR') + sideBlock('ct', 'CT') : sideBlock('ct', 'CT') + sideBlock('tr', 'TR');
   bookEl.innerHTML = `<div class="bhead"><h2>Livro tático</h2><button class="act" type="button" id="bookclose">Fechar</button></div>
-    <a class="act gobook" href="livro#${esc(mapId)}">Ir ao livro tático</a>
-    <div class="filter" role="group" aria-label="Quais táticas">
+    <a class="act gobook" href="livro${mapId ? `#${esc(mapId)}` : ''}">Ir ao livro tático</a>
+    ${mapId ? `<div class="filter" role="group" aria-label="Quais táticas">
       <button type="button" data-all="0" aria-pressed="${!bookAll}">${esc(mapName(mapId))}</button>
       <button type="button" data-all="1" aria-pressed="${bookAll}">Todos os mapas</button>
-    </div>
+    </div>` : ''}
     ${sides}`;
 };
 const toggleBook = async show => {
@@ -639,6 +646,7 @@ bookEl.addEventListener('click', async e => {
 });
 
 document.getElementById('savetac').onclick = () => {
+  if (noMap()) return;
   if (!state.items.length) { say('Desenhe a ideia antes de salvar a tática.'); return; }
   // Em edição, o formulário já vem com o nome, a classe e a observação da tática.
   saveBox.reset();
@@ -707,8 +715,12 @@ Promise.all([load('team'), load('maps')]).then(([team, maps]) => {
   MAPS = TFT.poolFirst(maps.maps);
   mapTabs.innerHTML = MAPS.map(m => TFT.mapCard(m, `role="tab" data-map="${esc(m.id)}" aria-selected="false"`)).join('');
   mapTabs.onclick = e => { const b = e.target.closest('[data-map]'); if (b) open(b.dataset.map, side); };
-  const [h, hs] = location.hash.slice(1).split('-');
-  open(MAPS.some(m => m.id === h) ? h : MAPS[0].id, hs === 'tr' ? 'tr' : 'ct');
+  // Abre sem mapa, a não ser que o endereço traga um ou que o Posicionamento tenha um escolhido.
+  let pick = location.hash.slice(1);
+  if (!pick) try { pick = sessionStorage.getItem('tft-pos') || ''; } catch {}
+  const [h, hs] = pick.split('-');
+  if (MAPS.some(m => m.id === h)) open(h, hs === 'tr' ? 'tr' : 'ct');
+  else setSide(hs === 'tr' ? 'tr' : 'ct');
   resize();
   // Vindo do Livro tático: abre a tática pedida.
   const want = new URLSearchParams(location.search).get('t');

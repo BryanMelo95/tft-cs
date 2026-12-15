@@ -115,6 +115,8 @@ const start = ({ team, data }) => {
     const [id, s] = location.hash.slice(1).split('-');
     side = s === 'tr' ? 'tr' : 'ct';
     const m = byId(id) || MAPS[0];
+    // Mapa escolhido aqui: o Mapa tático abre nele (só nesta aba do navegador).
+    if (byId(id)) try { sessionStorage.setItem('tft-pos', `${m.id}-${side}`); } catch {}
     nav.querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === m.id)));
     renderMap(m);
   };
