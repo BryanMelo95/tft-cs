@@ -23,6 +23,8 @@
 .sides button{min-height:44px;min-width:76px;border:0;background:var(--card);color:var(--ink);padding:0 18px}
 .sides button[aria-pressed=true].ct{background:var(--ct);color:#fff}
 .sides button[aria-pressed=true].tr{background:var(--tr);color:#fff}
+.to-tatico{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--brand);color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.to-tatico:hover{background:var(--brand);color:#111}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 @media(min-width:900px){.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 .list{display:grid;gap:8px;align-content:start}
@@ -104,7 +106,8 @@ const start = ({ team, data }) => {
       <div class="sides" role="group" aria-label="Lado">
         <button class="ct" data-side="ct" aria-pressed="${side === 'ct'}">CT</button>
         <button class="tr" data-side="tr" aria-pressed="${side === 'tr'}">TR</button>
-      </div></div>
+      </div>
+      <a class="to-tatico" href="tatico.html#${esc(m.id)}-${side}">Abrir no mapa tático</a></div>
     <div class="grid">
       <div class="radar"><img src="assets/radars/${esc(m.id)}.webp" alt="Radar da ${esc(m.name)} com as posições de ${side.toUpperCase()}">
         ${m.tags.map(t => `<b class="tag ${esc(t.side)}" style="left:${+t.x}%;top:${+t.y}%">${esc(t.side.toUpperCase())}</b>`).join('')}

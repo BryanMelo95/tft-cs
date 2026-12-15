@@ -3,6 +3,7 @@ const TFT = (() => {
   const PAGES = [
     ['index.html', 'Início'],
     ['posicionamento.html', 'Posicionamento'],
+    ['tatico.html', 'Mapa tático'],
     ['campeonatos.html', 'Campeonatos'],
     ['elenco.html', 'Elenco']
   ];
