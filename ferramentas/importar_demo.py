@@ -178,15 +178,38 @@ def label(sid):
 
 # ---------------------------------------------------------------- eventos
 kills = defaultdict(list)
+raw_kills = defaultdict(list)  # por round, com SteamIDs, para as estatísticas
 d = p.parse_event("player_death", player=["X", "Y"])
 for _, r in d.iterrows():
     rn = rnd_of(int(r.tick))
     if rn is None:
         continue
     v, at = str(r.get("user_steamid")), str(r.get("attacker_steamid"))
-    kills[rn].append({"t": t_in(int(r.tick), rn), "victim": label(v), "attacker": label(at) if at in names else "",
+    asst = str(r.get("assister_steamid"))
+    t = t_in(int(r.tick), rn)
+    raw_kills[rn].append({"t": t, "v": v, "a": at, "as": asst, "fa": bool(r.get("assistedflash")), "hs": bool(r.get("headshot"))})
+    kills[rn].append({"t": t, "victim": label(v), "attacker": label(at) if at in names else "",
                       "us": v in our_sids, "weapon": str(r.get("weapon") or ""), "hs": bool(r.get("headshot")),
                       **dict(zip(("x", "y"), to_radar(r.get("user_X") or 0, r.get("user_Y") or 0)))})
+
+# dano por round (até 100 por vítima no round) e inimigos cegados
+dmg = defaultdict(lambda: defaultdict(float))  # dmg[round][(atacante, vítima)]
+if "player_hurt" in events:
+    for _, r in p.parse_event("player_hurt").iterrows():
+        rn = rnd_of(int(r.tick))
+        a_, v_ = str(r.get("attacker_steamid")), str(r.get("user_steamid"))
+        if rn is None or a_ == v_ or a_ not in names:
+            continue
+        if team_by_round[rn].get(a_) == team_by_round[rn].get(v_):
+            continue
+        dmg[rn][(a_, v_)] += float(r.get("dmg_health") or 0)
+blinded = defaultdict(int)
+if "player_blind" in events:
+    for _, r in p.parse_event("player_blind").iterrows():
+        rn = rnd_of(int(r.tick))
+        a_, v_ = str(r.get("attacker_steamid")), str(r.get("user_steamid"))
+        if rn and float(r.get("blind_duration") or 0) > 1.0 and team_by_round[rn].get(a_) != team_by_round[rn].get(v_):
+            blinded[a_] += 1
 
 nades = defaultdict(list)
 for ev, typ in (("smokegrenade_detonate", "smoke"), ("flashbang_detonate", "flash"),
@@ -199,7 +222,7 @@ for ev, typ in (("smokegrenade_detonate", "smoke"), ("flashbang_detonate", "flas
         if rn is None:
             continue
         by = str(r.get("user_steamid"))
-        nades[rn].append({"t": t_in(int(r.tick), rn), "type": typ, "by": label(by), "us": by in our_sids,
+        nades[rn].append({"t": t_in(int(r.tick), rn), "type": typ, "by": label(by), "us": by in our_sids, "sid": by,
                           **dict(zip(("x", "y"), to_radar(r.get("x") or 0, r.get("y") or 0)))})
 
 plants = {}
@@ -252,7 +275,7 @@ for r in rounds:
         "enemies": [{"name": label(s), "path": track[n].get(s, [])}
                     for s in sorted(tb, key=label) if s not in our_sids and tb[s] in (2, 3)],
         "kills": sorted(kills[n], key=lambda k: k["t"]),
-        "nades": sorted(nades[n], key=lambda k: k["t"]),
+        "nades": [{k: v for k, v in x.items() if k != "sid"} for x in sorted(nades[n], key=lambda k: k["t"])],
         "coords": "radar",
     }
     json.dump(doc, open(os.path.join(folder, f"r{n:02}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -260,7 +283,61 @@ for r in rounds:
         us_score += 1
     elif win_num is not None:
         them_score += 1
-    summary.append({"n": n, "side": side, "won": won})
+    summary.append({"n": n, "side": side, "won": won, "reason": doc["reason"]})
+
+# ---------------------------------------------------------------- estatísticas da partida
+everyone = [s for s in first if first[s] in (2, 3)]
+stats = {s: {"name": label(s), "pid": roster[s]["id"] if s in roster else None, "us": s in our_sids,
+             "k": 0, "d": 0, "a": 0, "fa": 0, "hs": 0, "dmg": 0.0, "kast": 0, "fk": 0, "fd": 0,
+             "flashed": blinded.get(s, 0), "util": {"smoke": 0, "flash": 0, "he": 0, "molotov": 0},
+             "mk": {"3": 0, "4": 0, "5": 0}, "per": []} for s in everyone}
+
+for r in rounds:
+    n = r["n"]
+    rk = sorted(raw_kills[n], key=lambda x: x["t"])
+    tb = team_by_round.get(n, {})
+    rd = defaultdict(float)
+    for (a_, v_), v in dmg[n].items():
+        rd[a_] += min(v, 100)
+    first_kill = next((x for x in rk if x["a"] in stats and tb.get(x["a"]) != tb.get(x["v"])), None)
+    for s, st in stats.items():
+        k = sum(1 for x in rk if x["a"] == s and x["v"] != s and tb.get(x["a"]) != tb.get(x["v"]))
+        died = next((x for x in rk if x["v"] == s), None)
+        a_ = sum(1 for x in rk if x["as"] == s and tb.get(s) != tb.get(x["v"]))
+        # troca: quem matou foi morto por um colega em até 5 s
+        traded = bool(died) and any(y["v"] == died["a"] and tb.get(y["a"]) == tb.get(s) and 0 <= y["t"] - died["t"] <= 5 for y in rk)
+        st["k"] += k
+        st["d"] += 1 if died else 0
+        st["a"] += a_
+        st["fa"] += sum(1 for x in rk if x["as"] == s and x["fa"])
+        st["hs"] += sum(1 for x in rk if x["a"] == s and x["hs"] and tb.get(x["a"]) != tb.get(x["v"]))
+        st["dmg"] += rd.get(s, 0)
+        st["kast"] += 1 if (k or a_ or not died or traded) else 0
+        if first_kill and first_kill["a"] == s:
+            st["fk"] += 1
+        if first_kill and first_kill["v"] == s:
+            st["fd"] += 1
+        if k >= 3:
+            st["mk"][str(min(k, 5))] += 1
+        st["per"].append({"n": n, "k": k, "d": 1 if died else 0, "a": a_, "dmg": round(rd.get(s, 0))})
+    for x in nades[n]:
+        if x["sid"] in stats:
+            stats[x["sid"]]["util"][x["type"]] += 1
+
+total = max(1, len(rounds))
+players_out = []
+for s, st in stats.items():
+    st["adr"] = round(st["dmg"] / total, 1)
+    st["kast"] = round(st["kast"] / total * 100)
+    st["hsp"] = round(st["hs"] / st["k"] * 100) if st["k"] else 0
+    st["dmg"] = round(st["dmg"])
+    players_out.append(st)
+players_out.sort(key=lambda x: (not x["us"], -x["k"], x["d"]))
+
+json.dump({"id": mid, "map": map_id, "date": date, "team": a.time or ("TFT" if ours_present else "Time acompanhado"),
+           "opponent": opp, "score": f"{us_score}-{them_score}", "rounds": summary, "players": players_out,
+           "hasBlind": "player_blind" in events},
+          open(os.path.join(folder, "match.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 index_path = os.path.join(OUT, "index.json")
 index = json.load(open(index_path, encoding="utf-8")) if os.path.exists(index_path) else []
