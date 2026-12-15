@@ -176,6 +176,7 @@ const renderImport = () => {
     team.players.forEach((p, i) => { const { id, ...rest } = p; b.set(doc(db, 'players', id), { ...rest, order: i }); });
     ts.forEach(t => { const { id, ...rest } = t; b.set(doc(db, 'tournaments', id), { ...rest, matches: (t.matches || []).map(m => ({ id: newId(), ...m })) }); });
     await b.commit();
+    curTour = '';
     say('Elenco e campeonatos importados.');
     await reload();
   });
