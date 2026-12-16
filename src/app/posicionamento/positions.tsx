@@ -182,7 +182,8 @@ function View({
               <div>
                 <b className="block text-[17px] leading-tight">{P[x.p].name}</b>
                 <span className="flex items-center gap-1.5 text-[15px] text-mute">
-                  <WeaponIcon kind={spotWeapon(x, P[x.p])} />
+                  {/* Só a AWP leva o símbolo; rifle fica só no texto (pedido do capitão). */}
+                  {spotWeapon(x, P[x.p]) === "awp" && <WeaponIcon kind="awp" />}
                   {WEAPON_LABEL[spotWeapon(x, P[x.p])] || ""}
                 </span>
               </div>
