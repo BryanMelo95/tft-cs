@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useData } from "@/lib/use-data";
 import { setHash, useHash } from "@/lib/use-hash";
 import { WEAPON_LABEL, poolFirst, spotWeapon, type GameMap, type Player, type Spot } from "@/lib/tft";
-import { WeaponIcon } from "@/components/weapon";
 import type { Side } from "@/lib/tactics";
 import { Avatar, ErrorBox, Skeleton, cx } from "@/components/ui";
 import { MapCard, MapNav, MapTag, SideToggle } from "@/components/maps";
@@ -182,8 +181,6 @@ function View({
               <div>
                 <b className="block text-[17px] leading-tight">{P[x.p].name}</b>
                 <span className="flex items-center gap-1.5 text-[15px] text-mute">
-                  {/* Só a AWP leva o símbolo; rifle fica só no texto (pedido do capitão). */}
-                  {spotWeapon(x, P[x.p]) === "awp" && <WeaponIcon kind="awp" />}
                   {WEAPON_LABEL[spotWeapon(x, P[x.p])] || ""}
                 </span>
               </div>
